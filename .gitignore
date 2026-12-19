@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+
+# Local capture and browser verification files
+/capture.py
+/fonts.py
+/check.py
+/mobile.py
+/home.html
+/preview.png

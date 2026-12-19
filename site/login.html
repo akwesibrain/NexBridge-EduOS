@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | NexBridge EduOs</title>
+  <link rel="icon" href="/favicon/favicon-32x32.png?v=4">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/assets/nexbridge-auth.css">
+  <script src="/assets/nexbridge-login.js?v=4" defer></script>
+</head>
+<body class="auth-page">
+  <div class="glass-pools" aria-hidden="true"><i></i><i></i><i></i></div>
+  <main class="auth-glass auth-panel">
+    <aside class="auth-side" aria-labelledby="school-panel-title">
+      <h2 id="school-panel-title">Run your whole school in one place</h2>
+      <p>Attendance, scores, fees and messages to parents, kept together and kept safe.</p>
+      <div class="auth-scene" aria-hidden="true">
+        <div class="glass-ball">
+          <div class="glass-ball-liquid"></div>
+          <img class="glass-ball-logo" src="/assets/nexbridge-mark.png" width="88" height="88" alt="">
+          <div class="glass-ball-shine"></div>
+          <span></span><span></span><span></span>
+        </div>
+        <b class="auth-note" style="--order:0">
+          <svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg>
+          Present, 7:42 am
+        </b>
+        <b class="auth-note" style="--order:1">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 11h3l4 3a3 3 0 0 0 4 0l4-3h3"/></svg>
+          GH₵450 paid online
+        </b>
+        <b class="auth-note" style="--order:2">
+          <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h6m-6 4h8m-8 4h5"/></svg>
+          Report card ready
+        </b>
+        <b class="auth-note" style="--order:3">
+          <svg viewBox="0 0 24 24"><path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm8 0v4m-2-2h4M4 17v4m-2-2h4"/></svg>
+          Ask Jarvis
+        </b>
+      </div>
+    </aside>
+    <section class="auth-form" aria-labelledby="welcome-title">
+      <div class="auth-content">
+      <header class="auth-heading">
+        <a href="/" aria-label="NexBridge EduOs homepage">
+          <img src="/assets/nexbridge-horizontal.png" width="900" height="166" alt="NexBridge EduOs">
+        </a>
+        <h1 id="welcome-title">Welcome Back</h1>
+        <p>Please sign in to your NexBridge EduOs account</p>
+      </header>
+      <div class="sign-in-tabs" role="tablist" aria-label="Sign-in method">
+        <button type="button" role="tab" id="account-tab" aria-selected="true" aria-controls="sign-in-panel">Email / Phone</button>
+        <button type="button" role="tab" id="school-tab" aria-selected="false" aria-controls="sign-in-panel" tabindex="-1">School Code</button>
+      </div>
+      <div id="sign-in-panel" role="tabpanel" aria-labelledby="account-tab">
+        <!-- sign-in-error -->
+        <form method="post" action="/demo/sign-in">
+          <input type="hidden" name="method" id="sign-in-method" value="account">
+          <div class="sign-in-fields">
+            <label for="identifier"><span id="identifier-label">Email or Phone Number</span><span class="required-mark" aria-hidden="true">*</span></label>
+            <input id="identifier" name="identifier" type="text" placeholder="name@school.edu.gh or 0244123456"
+              autocomplete="username" autocapitalize="none" maxlength="254" required>
+            <p class="account-help" id="account-help">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2a9 9 0 0 1 9 9M13 6a5 5 0 0 1 5 5M5 2H3a1 1 0 0 0-1 1 19 19 0 0 0 19 19 1 1 0 0 0 1-1v-3l-5-2-2 2a15 15 0 0 1-9-9l2-2-2-5Z"/></svg>
+              Use the email or phone you gave your school.
+            </p>
+            <div class="school-username" id="school-username" hidden>
+              <label for="username">Username<span class="required-mark" aria-hidden="true">*</span></label>
+              <input id="username" name="username" type="text" autocomplete="username"
+                autocapitalize="none" maxlength="64" placeholder="student.username" disabled>
+            </div>
+            <label for="password">Password<span class="required-mark" aria-hidden="true">*</span></label>
+            <div class="password-field">
+              <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="••••••••••••" required>
+              <button type="button" id="password-toggle" aria-controls="password" aria-label="Show password">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-strike" d="M3 3l18 18"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="sign-in-options">
+            <label><input name="remember" type="checkbox" value="yes"> Remember me</label>
+            <a href="/forgot-password">Forgot password?</a>
+          </div>
+          <button type="submit" class="auth-submit">Sign In <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+          <a class="demo-link" href="/forgot-password">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Local demo credentials
+          </a>
+        </form>
+      </div>
+      </div>
+      <footer class="sign-in-credit">NexBridge EduOs by NexBridge Technologies</footer>
+    </section>
+  </main>
+</body>
+</html>

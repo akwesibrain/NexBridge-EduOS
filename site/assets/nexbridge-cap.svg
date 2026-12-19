@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 180" role="img" aria-label="NexBridge EduOs graduation cap">
+  <defs>
+    <linearGradient id="blue" x1="0" x2="0" y2="1">
+      <stop stop-color="#079ce4"/>
+      <stop offset=".55" stop-color="#0573c6"/>
+      <stop offset="1" stop-color="#142765"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#blue)">
+    <path d="M3 64 152 7l149 57-70 25v-9l43-17L152 16 30 63l43 17v9z"/>
+    <path d="M65 84h8v17h8v15h18v9h18v-9h11v-16h24v17h12v13h21v-10h22v-8h16v-14h8V84h8v43c-18 18-49 27-87 27s-69-9-87-27z"/>
+    <path d="M274 70h7v79h-7z"/>
+    <path fill-rule="evenodd" d="M278 147a10 10 0 1 1 0 20 10 10 0 0 1 0-20m0 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8"/>
+    <path d="M76 69h9v9h-9zm18-5h10v10H94zm23-4h8v8h-8zm27 5h8v9h-8zm23 1h9v9h-9zm21-9h9v9h-9zm16 13h13v13h-13zm20 15h9v9h-9zM85 85h13v13H85zm17 14h20v20h-20zm20-21h20v20h-20zm21 26h9v10h-9zm10-24h11v11h-11zm16 15h14v14h-14zm17-17h18v18h-18zm21 20h10v10h-10zm-20 12h9v9h-9z"/>
+  </g>
+</svg>
