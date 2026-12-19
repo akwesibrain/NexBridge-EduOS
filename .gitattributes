@@ -1,0 +1,2 @@
+# Preserve the project's original file bytes on every checkout.
+* -text
