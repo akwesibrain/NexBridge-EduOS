@@ -4,10 +4,5 @@ __pycache__/
 .env
 .env.*
 
-# Local capture and browser verification files
-/capture.py
-/fonts.py
-/check.py
-/mobile.py
-/home.html
+# Generated browser screenshot
 /preview.png
