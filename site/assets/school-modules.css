@@ -1,0 +1,82 @@
+.module-shell { display:grid; grid-template-columns:212px minmax(0,1fr); min-height:100dvh; }
+.module-nav { background:var(--nav); color:white; padding:20px 12px; }
+.module-brand { display:flex; align-items:center; gap:8px; padding:0 7px 14px; font-weight:750; }
+.module-brand img { background:white; border-radius:7px; padding:4px; }
+.module-nav nav { display:grid; gap:3px; }
+.module-nav nav a { color:#dce8f7; padding:8px 10px; border-radius:7px; }
+.module-nav nav a:hover,.module-nav nav a[aria-current="page"] { background:var(--nav-active); color:white; }
+.module-main, .portal-shell, .school-public { width:min(100%,1270px); min-width:0; padding:clamp(15px,3vw,36px); margin:0 auto; }
+.portal-shell { width:min(100%,980px); }
+.school-public { width:min(100%,840px); text-align:center; }
+.school-public h1 { margin-top:8px; }
+.school-public-photo { min-height:260px; margin:20px 0; border-radius:14px; background:#183854 url("/images/home/nexbridge-graduation.png") center 42% / cover; }
+.module-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
+.module-header p, .portal-shell > p, .school-public > p { margin:5px 0; color:var(--muted); }
+.module-header h1,.portal-shell h1,.school-public h1 { font:800 clamp(24px,4vw,38px)/1.12 Manrope, Inter, sans-serif; letter-spacing:-.03em; }
+.module-card { min-width:0; padding:16px; margin:0 0 14px; border:1px solid var(--line); border-radius:11px; background:white; text-align:left; }
+.module-card h2 { font-size:17px; margin:0 0 8px; }
+.module-card p { margin:4px 0; color:var(--muted); }
+.module-card a:not(.button) { color:var(--blue); }
+.module-tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr)); gap:12px; }
+.module-tile { margin:0; }
+.module-tile:hover { border-color:#8fb6ea; }
+.module-tile span { display:block; color:var(--blue); font-weight:700; margin-top:12px; }
+.module-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.module-form { display:grid; align-items:end; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:10px; }
+.module-form label { display:grid; gap:4px; color:var(--muted); font-size:12px; font-weight:650; }
+.module-form textarea { resize:vertical; }
+.module-form label:has(textarea), .module-form > p { grid-column:1 / -1; }
+.module-form input:not([type="hidden"]), .module-form select, .module-form textarea {
+  min-width:0; min-height:40px; padding:7px 9px; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:white; font:400 14px/1.35 Inter,system-ui,sans-serif;
+}
+.module-table { padding:0; overflow:hidden; }
+.module-table h2 { padding:14px 15px 4px; }
+.module-table td { white-space:normal; min-width:105px; }
+.module-table th { white-space:nowrap; }
+.inline-form { display:inline-block; margin:2px 5px 2px 0; }
+.inline-form .button { min-height:32px; font-size:12px; padding:5px 8px; }
+.module-badge { display:inline-block; padding:3px 8px; border-radius:6px; color:#1b4e91; background:#eaf2ff; font-size:12px; white-space:nowrap; }
+.rich-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+.notice.success { background:#e6f5ed; color:#116449; border-color:#9dcdb8; }
+.module-main > .notice:not(.error):not(.success), .portal-shell > .notice:not(.error):not(.success) {
+  background:#eaf2ff; color:#163c73; border-color:#b7cfed;
+}
+.report-actions { display:flex; align-items:center; gap:9px; margin:10px 0; }
+.print-sheet { background:white; border:1px solid var(--line); border-radius:10px; margin:0 0 14px; padding:16px; }
+.print-sheet h2 { margin:3px 0; }
+.print-sheet .module-table { margin-top:14px; }
+.print-school { text-transform:uppercase; letter-spacing:.09em; font-size:11px; color:var(--muted); }
+.report-modern { border-top:5px solid var(--blue); }
+.report-compact { max-width:630px; padding:10px; }
+.learner-pass { max-width:360px; }
+.learner-barcode { width: min(100%, 220px); height:54px; stroke:none; fill:#152b41; margin-top:10px; }
+.offline-controls { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+@media (max-width:720px) {
+  .module-shell { display:block; }
+  .module-nav { padding:10px; }
+  .module-brand { padding-bottom:6px; }
+  .module-nav nav { display:flex; flex-wrap:wrap; }
+  .module-nav nav a { font-size:12px; padding:6px; }
+  .module-columns { grid-template-columns:1fr; gap:0; }
+}
+@media print {
+  .module-nav,.module-header,.module-main > :not(.print-sheet),.portal-shell > :not(.print-sheet) { display:none !important; }
+  .module-shell { display:block; }
+  .module-main,.portal-shell { padding:0; }
+  .print-sheet { border:0; }
+}
+
+/* School tools sidebar mirrors the dashboard categories. */
+.module-nav .tool-group{min-width:0}
+.module-nav .tool-group summary{cursor:pointer;list-style:none;display:flex;gap:7px;align-items:center;justify-content:space-between;color:#edf4ff;padding:7px 10px;font-size:13px;font-weight:700;border-radius:7px}
+.module-nav .tool-group summary::-webkit-details-marker{display:none}
+.module-nav .tool-group summary::after{content:"+";font-size:13px;color:#b9d1f5}
+.module-nav .tool-group[open] summary::after{content:"−"}
+.module-nav .tool-group[open] summary,.module-nav .tool-group summary:hover{background:#ffffff16}
+.module-nav .tool-group .tool-sub{display:grid;gap:1px;padding:4px 0 3px 6px;border-left:1px solid #54708a;margin-left:12px}
+.module-nav .tool-group .tool-sub a{line-height:1.25;padding:5px 7px;font-size:12px}
+@media(max-width:720px){
+ .module-nav nav:has(.tool-group){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+ .module-nav .tool-group[open]{grid-column:1/-1}
+ .module-nav .tool-group .tool-sub{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

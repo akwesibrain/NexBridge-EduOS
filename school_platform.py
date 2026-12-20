@@ -1,0 +1,407 @@
+from contextlib import closing
+from datetime import date
+from secrets import token_urlsafe
+from threading import Lock
+
+from school_admin import CLASSES, InputError, SchoolStore, money_in_pesewas, parse_day, required_text
+
+
+SUBJECTS = ("English Language", "Mathematics", "Science", "Social Studies", "Computing")
+TERMS = ("Term 1", "Term 2", "Term 3")
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
+STAFF_ROLES = ("Teacher", "School administrator", "Accounts")
+
+
+def pick(value, choices, label):
+    if value not in choices:
+        raise InputError(f"Choose a valid {label}.")
+    return value
+
+
+def integer(value, label, minimum=1, maximum=2**31 - 1):
+    try:
+        result = int(value)
+        if isinstance(value, bool) or str(value).strip() != str(result) or not minimum <= result <= maximum:
+            raise ValueError
+    except (TypeError, ValueError, OverflowError):
+        raise InputError(f"Enter a valid {label}.") from None
+    return result
+
+
+def clock(value):
+    if not isinstance(value, str) or len(value) != 5 or value[2] != ":":
+        raise InputError("Enter a time in hours and minutes.")
+    integer(str(int(value[:2])) if value[:2].isdigit() else "", "hour", 0, 23)
+    integer(str(int(value[3:])) if value[3:].isdigit() else "", "minute", 0, 59)
+    return value
+
+
+class SchoolPlatform(SchoolStore):
+    def __init__(self, path):
+        super().__init__(path)
+        self.modules_initialised = False
+        self.modules_lock = Lock()
+
+    def initialise(self):
+        super().initialise()
+        with self.modules_lock:
+            if self.modules_initialised:
+                return
+            with closing(self.connection()) as db:
+                db.executescript("""
+                    CREATE TABLE IF NOT EXISTS applications (
+                        id INTEGER PRIMARY KEY, name TEXT NOT NULL, guardian TEXT NOT NULL,
+                        class_name TEXT NOT NULL, email TEXT NOT NULL,
+                        status TEXT NOT NULL DEFAULT 'Enquiry',
+                        student_id INTEGER REFERENCES students(id)
+                    );
+                    CREATE TABLE IF NOT EXISTS scores (
+                        student_id INTEGER NOT NULL REFERENCES students(id),
+                        term TEXT NOT NULL, subject TEXT NOT NULL, class_score INTEGER NOT NULL,
+                        exam_score INTEGER NOT NULL,
+                        PRIMARY KEY (student_id, term, subject)
+                    );
+                    CREATE TABLE IF NOT EXISTS reports (
+                        student_id INTEGER NOT NULL REFERENCES students(id), term TEXT NOT NULL,
+                        teacher_note TEXT NOT NULL, head_note TEXT NOT NULL,
+                        published INTEGER NOT NULL,
+                        PRIMARY KEY(student_id, term)
+                    );
+                    CREATE TABLE IF NOT EXISTS lessons (
+                        id INTEGER PRIMARY KEY, class_name TEXT NOT NULL, subject TEXT NOT NULL,
+                        week INTEGER NOT NULL, topic TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL,
+                        draft_key TEXT UNIQUE
+                    );
+                    CREATE TABLE IF NOT EXISTS notices (
+                        id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL,
+                        class_name TEXT NOT NULL, published_on TEXT NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS staff (
+                        id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+                        role TEXT NOT NULL, class_name TEXT NOT NULL, subject TEXT NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS timetable (
+                        id INTEGER PRIMARY KEY, class_name TEXT NOT NULL, weekday TEXT NOT NULL,
+                        begins TEXT NOT NULL, ends TEXT NOT NULL, subject TEXT NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS bills (
+                        id INTEGER PRIMARY KEY, class_name TEXT NOT NULL, label TEXT NOT NULL, amount INTEGER NOT NULL,
+                        learners INTEGER NOT NULL, billed_on TEXT NOT NULL, UNIQUE(class_name, label)
+                    );
+                    CREATE TABLE IF NOT EXISTS school_site (
+                        id INTEGER PRIMARY KEY CHECK(id = 1), headline TEXT NOT NULL, intro TEXT NOT NULL,
+                        announcement TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, published INTEGER NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS checkouts (
+                        reference TEXT PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id),
+                        amount INTEGER NOT NULL, email TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending'
+                    );
+                    CREATE TABLE IF NOT EXISTS deliveries (
+                        id INTEGER PRIMARY KEY, reference TEXT NOT NULL UNIQUE, channel TEXT NOT NULL,
+                        recipient TEXT NOT NULL, subject TEXT NOT NULL, state TEXT NOT NULL, submitted_on TEXT NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS platform_meta (name TEXT PRIMARY KEY);
+                """)
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if db.execute("INSERT OR IGNORE INTO platform_meta VALUES ('seed-v1')").rowcount:
+                        self.seed_modules(db)
+            self.modules_initialised = True
+
+    def seed_modules(self, db):
+        db.executemany("INSERT INTO applications (name,guardian,class_name,email,status) VALUES (?,?,?,?,?)", [
+            ("Keziah Annan", "Ama Annan", "Basic 4 Blue", "keziah.guardian@example.test", "Enquiry"),
+            ("Nii Tetteh Okai", "Diana Okai", "Basic 5 Blue", "nii.guardian@example.test", "Review"),
+        ])
+        db.executemany("INSERT INTO scores VALUES (?,?,?,?,?)", [
+            (32, "Term 2", subject, mark, exam)
+            for subject, mark, exam in zip(SUBJECTS, (37, 46, 43, 38, 39), (42, 48, 45, 40, 42))
+        ] + [
+            (33, "Term 2", subject, mark, exam)
+            for subject, mark, exam in zip(SUBJECTS, (36, 40, 39, 37, 40), (39, 41, 43, 39, 42))
+        ])
+        db.executemany("INSERT INTO reports VALUES (?,?,?,?,1)", [
+            (32, "Term 2", "Strong work in Mathematics.", "Keep building reading confidence."),
+            (33, "Term 2", "Darrell participates well in class.", "Continue practising written explanations."),
+        ])
+        db.executemany("INSERT INTO staff (name,email,role,class_name,subject) VALUES (?,?,?,?,?)", [
+            ("Mabel Nortey", "teacher@nexbridge.example", "Teacher", "Basic 5 Blue", "Mathematics"),
+            ("Bright Tandoh", "bright@example.test", "Teacher", "Basic 4 Blue", "Science"),
+            ("Patrick Glover", "patrick@example.test", "Accounts", "Basic 5 Gold", "Finance"),
+        ])
+        db.executemany("INSERT INTO timetable (class_name,weekday,begins,ends,subject) VALUES (?,?,?,?,?)", [
+            ("Basic 5 Blue", "Monday", "08:30", "09:10", "Mathematics"),
+            ("Basic 5 Blue", "Tuesday", "09:20", "10:00", "English Language"),
+            ("Basic 5 Blue", "Thursday", "10:15", "10:55", "Science"),
+            ("Basic 4 Blue", "Wednesday", "08:45", "09:25", "Science"),
+        ])
+        db.execute("INSERT INTO lessons (class_name,subject,week,topic,body,status) VALUES (?,?,?,?,?,?)", (
+            "Basic 5 Blue", "Mathematics", 4, "Perimeter of rectangles",
+            "Learners estimate and measure side lengths, then calculate the perimeter of a classroom object.", "Submitted",
+        ))
+        db.execute("INSERT INTO notices (title,body,class_name,published_on) VALUES (?,?,?,?)", (
+            "Family meeting", "The parent association meets in the school library on Wednesday at 4:20 pm.", "", date.today().isoformat(),
+        ))
+        db.execute("INSERT INTO school_site (id,headline,intro,announcement,email,phone,published) VALUES (1,?,?,?,?,?,1)", (
+            "Sunbird Ridge Academy", "A school community that helps each learner build confidence through classroom practice, creative work and family involvement.",
+            "Contact our school office to ask about admissions or arrange a visit.", "nexbridgetecknologies@gmail.com", "0540309637",
+        ))
+
+    def rows(self, query, params=()):
+        self.initialise()
+        with closing(self.connection()) as db:
+            return [dict(row) for row in db.execute(query, params)]
+
+    def learners(self, class_name=None):
+        if class_name:
+            return self.rows("SELECT id,name,class_name FROM students WHERE class_name=? ORDER BY name", (class_name,))
+        return self.rows("SELECT id,name,class_name FROM students ORDER BY name")
+
+    def report_rows(self, student, term):
+        return self.rows("SELECT subject,class_score,exam_score,class_score+exam_score AS total FROM scores WHERE student_id=? AND term=? ORDER BY subject", (student, term))
+
+    def staff_member(self, email, role=None):
+        rows = self.rows("SELECT * FROM staff WHERE email=? AND (? IS NULL OR role=?)", (email, role, role))
+        return rows[0] if rows else None
+
+    def assert_student(self, student_id, class_name=None):
+        learners = self.rows("SELECT id,class_name FROM students WHERE id=?", (student_id,))
+        if not learners or (class_name and learners[0]["class_name"] != class_name):
+            raise InputError("That learner is not available in this class.")
+
+    def save_score(self, payload, class_name=None):
+        student = integer(payload.get("student_id"), "learner")
+        self.assert_student(student, class_name)
+        term = pick(payload.get("term"), TERMS, "term")
+        subject = pick(payload.get("subject"), SUBJECTS, "subject")
+        class_score = integer(payload.get("class_score"), "class score", 0, 50)
+        exam_score = integer(payload.get("exam_score"), "exam score", 0, 50)
+        with closing(self.connection()) as db, db:
+            changes = db.execute("""
+                INSERT INTO scores VALUES (?,?,?,?,?)
+                ON CONFLICT(student_id,term,subject) DO UPDATE SET
+                    class_score=excluded.class_score, exam_score=excluded.exam_score
+                WHERE scores.class_score != excluded.class_score OR scores.exam_score != excluded.exam_score
+            """, (student, term, subject, class_score, exam_score))
+            if changes.rowcount:
+                db.execute("UPDATE reports SET published=0 WHERE student_id=? AND term=?", (student, term))
+
+    def save_report(self, payload):
+        student = integer(payload.get("student_id"), "learner")
+        self.assert_student(student)
+        term = pick(payload.get("term"), TERMS, "term")
+        if not self.report_rows(student, term):
+            raise InputError("Add a score before preparing this report.")
+        teacher_note = required_text(payload.get("teacher_note"), "a teacher comment", 450)
+        head_note = required_text(payload.get("head_note"), "a head teacher comment", 450)
+        published = int(payload.get("publish") == "yes")
+        with closing(self.connection()) as db, db:
+            db.execute("REPLACE INTO reports VALUES (?,?,?,?,?)", (student, term, teacher_note, head_note, published))
+
+    def save_lesson(self, payload, class_name=None):
+        self.initialise()
+        group = pick(payload.get("class_name"), CLASSES, "class")
+        if class_name and class_name != group:
+            raise InputError("Choose your assigned class.")
+        values = (
+            group, pick(payload.get("subject"), SUBJECTS, "subject"),
+            integer(payload.get("week"), "week number", 1, 16),
+            required_text(payload.get("topic"), "a lesson topic", 100),
+            required_text(payload.get("body"), "a lesson plan", 3200),
+            "Submitted" if payload.get("submit") == "yes" else "Draft",
+        )
+        draft_key = payload.get("draft_key") or None
+        if draft_key is not None and (not isinstance(draft_key, str) or len(draft_key) > 64):
+            raise InputError("Reopen the lesson form and try again.")
+        with closing(self.connection()) as db, db:
+            if payload.get("lesson_id"):
+                lesson = integer(payload["lesson_id"], "lesson")
+                changed = db.execute("""
+                    UPDATE lessons SET class_name=?,subject=?,week=?,topic=?,body=?,status=?
+                    WHERE id=? AND status IN ('Draft','Needs changes') AND (? IS NULL OR class_name=?)
+                """, (*values, lesson, class_name, class_name))
+                if not changed.rowcount:
+                    raise InputError("Only drafts or returned notes can be edited.")
+            else:
+                db.execute("""
+                    INSERT INTO lessons (class_name,subject,week,topic,body,status,draft_key)
+                    VALUES (?,?,?,?,?,?,?) ON CONFLICT(draft_key) DO NOTHING
+                """, (*values, draft_key))
+
+    def move_lesson(self, payload):
+        self.initialise()
+        lesson_id = integer(payload.get("id"), "lesson")
+        next_stage = pick(payload.get("status"), ("Submitted", "Approved", "Needs changes"), "lesson status")
+        previous = ("Draft", "Needs changes") if next_stage == "Submitted" else ("Submitted", "Submitted")
+        with closing(self.connection()) as db, db:
+            changed = db.execute("UPDATE lessons SET status=? WHERE id=? AND status IN (?,?)", (next_stage, lesson_id, *previous))
+            if not changed.rowcount:
+                raise InputError("Reload the lessons and check the current review status.")
+
+    def save_application(self, payload):
+        self.initialise()
+        values = (
+            required_text(payload.get("name"), "the learner name"),
+            required_text(payload.get("guardian"), "the guardian name"),
+            pick(payload.get("class_name"), CLASSES, "class"),
+            required_text(payload.get("email"), "an email address", 160),
+        )
+        with closing(self.connection()) as db, db:
+            db.execute("INSERT INTO applications (name,guardian,class_name,email) VALUES (?,?,?,?)", values)
+
+    def move_application(self, payload):
+        self.initialise()
+        application_id = integer(payload.get("id"), "application")
+        status = pick(payload.get("status"), ("Review", "Enrolled", "Archived"), "application status")
+        fee = money_in_pesewas(payload.get("term_fee") or 0) if status == "Enrolled" else 0
+        with closing(self.connection()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            existing = db.execute("SELECT * FROM applications WHERE id=?", (application_id,)).fetchone()
+            if not existing or existing["student_id"] or existing["status"] == "Archived":
+                raise InputError("That application can no longer be changed.")
+            student = None
+            if status == "Enrolled":
+                student = db.execute("INSERT INTO students (name,class_name,guardian,term_fee) VALUES (?,?,?,?)", (
+                    existing["name"], existing["class_name"], existing["guardian"], fee,
+                )).lastrowid
+            db.execute("UPDATE applications SET status=?,student_id=? WHERE id=?", (status, student, application_id))
+
+    def save_staff(self, payload):
+        self.initialise()
+        values = (
+            required_text(payload.get("name"), "a staff name"),
+            required_text(payload.get("email"), "a staff email", 160).lower(),
+            pick(payload.get("role"), STAFF_ROLES, "role"),
+            pick(payload.get("class_name"), CLASSES, "class"),
+            required_text(payload.get("subject"), "an assignment", 80),
+        )
+        with closing(self.connection()) as db, db:
+            db.execute("""
+                INSERT INTO staff (name,email,role,class_name,subject) VALUES (?,?,?,?,?)
+                ON CONFLICT(email) DO UPDATE SET
+                    name=excluded.name, role=excluded.role, class_name=excluded.class_name, subject=excluded.subject
+            """, values)
+
+    def save_timetable(self, payload):
+        self.initialise()
+        group = pick(payload.get("class_name"), CLASSES, "class")
+        weekday = pick(payload.get("weekday"), WEEKDAYS, "weekday")
+        start, end = clock(payload.get("begins")), clock(payload.get("ends"))
+        subject = pick(payload.get("subject"), SUBJECTS, "subject")
+        if start >= end:
+            raise InputError("End time must be after the start time.")
+        with closing(self.connection()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM timetable WHERE class_name=? AND weekday=? AND begins<? AND ends>?", (group, weekday, end, start)).fetchone():
+                raise InputError("This class already has a lesson at that time.")
+            db.execute("INSERT INTO timetable (class_name,weekday,begins,ends,subject) VALUES (?,?,?,?,?)", (group, weekday, start, end, subject))
+
+    def bill_class(self, payload):
+        self.initialise()
+        group = pick(payload.get("class_name"), CLASSES, "class")
+        label = required_text(payload.get("label"), "a bill description", 100)
+        amount = money_in_pesewas(payload.get("amount"))
+        if amount <= 0:
+            raise InputError("The bill must be a positive amount.")
+        with closing(self.connection()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            count = db.execute("SELECT COUNT(*) FROM students WHERE class_name=?", (group,)).fetchone()[0]
+            if count == 0:
+                raise InputError("Add learners to the class before billing it.")
+            if not db.execute("INSERT OR IGNORE INTO bills (class_name,label,amount,learners,billed_on) VALUES (?,?,?,?,?)",
+                 (group, label, amount, count, date.today().isoformat())).rowcount:
+                raise InputError("A bill with that description already exists for this class.")
+            db.execute("UPDATE students SET term_fee=term_fee+? WHERE class_name=?", (amount, group))
+
+    def add_notice(self, payload):
+        self.initialise()
+        title = required_text(payload.get("title"), "an announcement title", 110)
+        body = required_text(payload.get("body"), "an announcement", 2000)
+        audience = pick(payload.get("class_name", ""), ("", *CLASSES), "audience")
+        with closing(self.connection()) as db, db:
+            db.execute("INSERT INTO notices (title,body,class_name,published_on) VALUES (?,?,?,?)", (title, body, audience, date.today().isoformat()))
+
+    def save_site(self, payload):
+        self.initialise()
+        values = (
+            required_text(payload.get("headline"), "a school site headline", 110),
+            required_text(payload.get("intro"), "an introduction", 600),
+            required_text(payload.get("announcement"), "an announcement", 350),
+            required_text(payload.get("email"), "a contact email", 160),
+            required_text(payload.get("phone"), "a contact number", 32),
+            int(payload.get("publish") == "yes"),
+        )
+        with closing(self.connection()) as db, db:
+            db.execute("REPLACE INTO school_site VALUES (1,?,?,?,?,?,?)", values)
+
+    def reserve_checkout(self, student, email, raw_amount):
+        self.initialise()
+        amount = money_in_pesewas(raw_amount)
+        if amount <= 0:
+            raise InputError("Enter a positive amount.")
+        reference = "NX-" + token_urlsafe(21).replace("_", "-")
+        with closing(self.connection()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            balance = db.execute("""
+                SELECT s.term_fee - COALESCE(SUM(p.amount),0) FROM students s
+                LEFT JOIN payments p ON p.student_id=s.id WHERE s.id=? GROUP BY s.id
+            """, (student,)).fetchone()
+            if not balance or amount > balance[0]:
+                raise InputError("The payment exceeds the outstanding balance.")
+            db.execute("INSERT INTO checkouts (reference,student_id,amount,email) VALUES (?,?,?,?)", (reference, student, amount, email))
+        return reference, amount
+
+    def confirm_checkout(self, reference, amount):
+        self.initialise()
+        with closing(self.connection()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            entry = db.execute("SELECT * FROM checkouts WHERE reference=?", (reference,)).fetchone()
+            if not entry or entry["amount"] != amount:
+                raise InputError("The verified amount does not match the invoice.")
+            if entry["state"] == "paid":
+                return
+            db.execute("INSERT INTO payments (student_id,amount,method,day,reference) VALUES (?,?,?,?,?)", (
+                entry["student_id"], amount, "Paystack", date.today().isoformat(), reference,
+            ))
+            db.execute("UPDATE checkouts SET state='paid' WHERE reference=?", (reference,))
+
+    def dispatch_status(self, ref, channel, recipient, subject, state):
+        self.initialise()
+        with closing(self.connection()) as db, db:
+            if state == "Pending":
+                return bool(db.execute("""
+                    INSERT OR IGNORE INTO deliveries (reference,channel,recipient,subject,state,submitted_on)
+                    VALUES (?,?,?,?,?,?)
+                """, (ref, channel, recipient, subject, state, date.today().isoformat())).rowcount)
+            db.execute("UPDATE deliveries SET state=? WHERE reference=?", (state, ref))
+            return True
+
+
+def answer_jarvis(store, question):
+    value = required_text(question, "a question", 250)
+    normal = value.casefold()
+    if "lesson" in normal or "plan" in normal:
+        topic = value.partition(":")[2].strip() or "perimeter"
+        return (
+            f"NaCCA-style draft for {topic}. Learning goal: explain the concept using an example. "
+            f"Starter: ask learners where they encounter {topic} in daily life. "
+            "Activity: model one example, then let pairs solve and explain a new one. "
+            "Assessment: ask each learner to write one new example and explain their reasoning."
+        )
+    snapshot = store.snapshot()
+    if any(word in normal for word in ("fee", "balance", "paid")):
+        owing = [(row["name"], max(0, row["term_fee"] - row["paid"])) for row in snapshot["students"]]
+        owing = [(name, value) for name, value in owing if value]
+        total = sum(value for _, value in owing)
+        top = ", ".join(f"{name} (GH₵{value / 100:,.2f})" for name, value in sorted(owing, key=lambda pair: -pair[1])[:5])
+        return f"{len(owing)} learner accounts have an outstanding balance of GH₵{total / 100:,.2f} in total." + (f" Largest balances: {top}." if top else "")
+    if any(word in normal for word in ("attend", "present", "absent", "register")):
+        present = sum(row["status"] in {"present", "late"} for row in snapshot["students"])
+        absent = sum(row["status"] == "absent" for row in snapshot["students"])
+        return f"On {snapshot['day']}, {present} learners checked in and {absent} were marked absent."
+    if any(word in normal for word in ("result", "score", "grade", "term", "learning")):
+        terms = store.rows("SELECT term,COUNT(*) AS count,AVG(class_score+exam_score) AS mean FROM scores GROUP BY term ORDER BY term")
+        if not terms:
+            return "There are no recorded assessment scores to compare yet."
+        return "Recorded results: " + "; ".join(f"{row['term']} averaged {row['mean']:.1f}% across {row['count']} subject scores" for row in terms) + "."
+    return "Try asking about attendance, outstanding fees, term results or a lesson plan. For a lesson draft, enter a topic after a colon."

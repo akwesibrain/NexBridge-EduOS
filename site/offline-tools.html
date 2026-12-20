@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Offline classroom tools | NexBridge EduOs</title>
+<link rel="stylesheet" href="/assets/school-admin.css"><link rel="stylesheet" href="/assets/school-modules.css">
+<script src="/assets/school-offline.js" defer></script></head><body>
+<main class="portal-shell">
+  <header class="module-header"><div><h1>Offline classroom tools</h1><p>Prepare this tab before you disconnect. When you reconnect, queued work syncs through your signed-in account.</p></div><a class="button subtle" href="/workspace">School dashboard</a></header>
+  <div class="offline-controls">
+    <button type="button" class="button primary" id="prepare">Prepare this tab</button>
+    <button type="button" class="button subtle" id="sync" disabled>Sync saved work</button>
+    <button type="button" class="button subtle" id="clear" disabled>Clear offline data</button>
+  </div>
+  <p class="notice" role="status" id="offline-status">Prepare your class lists and timetable while connected.</p>
+  <section class="module-card" id="offline-timetable" hidden><h2>Published timetable</h2><ul id="schedule-list"></ul></section>
+  <section class="module-card" id="offline-work" hidden>
+    <h2>Save classroom work</h2>
+    <label class="select-field">Tool <select id="offline-tool"><option value="attendance">Attendance</option><option value="score">Assessment score</option><option value="lesson">Lesson draft</option></select></label>
+    <form id="offline-form" class="module-form">
+      <label data-kind="attendance score">Learner <select name="student_id" required></select></label>
+      <label data-kind="attendance">Date <input type="date" name="day" required></label>
+      <label data-kind="attendance">Status <select name="status"><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option></select></label>
+      <label data-kind="score">Term <select name="term"><option>Term 1</option><option selected>Term 2</option><option>Term 3</option></select></label>
+      <label data-kind="score lesson">Subject <select name="subject"><option>Mathematics</option><option>English Language</option><option>Science</option><option>Social Studies</option><option>Computing</option></select></label>
+      <label data-kind="score">Class score out of 50 <input type="number" name="class_score" min="0" max="50" required></label>
+      <label data-kind="score">Exam score out of 50 <input type="number" name="exam_score" min="0" max="50" required></label>
+      <label data-kind="lesson">Class <select name="class_name"></select></label>
+      <label data-kind="lesson">Week <input type="number" name="week" value="1" min="1" max="16" required></label>
+      <label data-kind="lesson">Topic <input name="topic" maxlength="100" required></label>
+      <label data-kind="lesson">Lesson notes <textarea name="body" maxlength="3200" required></textarea></label>
+      <button type="submit" class="button primary">Save entry</button>
+    </form>
+  </section>
+</main></body></html>
