@@ -6,15 +6,15 @@
   <title>Sign in | NexBridge EduOs</title>
   <link rel="icon" href="/favicon/favicon-32x32.png?v=4">
   <link rel="stylesheet" href="/fonts/fonts.css">
-  <link rel="stylesheet" href="/assets/nexbridge-auth.css">
-  <script src="/assets/nexbridge-login.js?v=4" defer></script>
+  <link rel="stylesheet" href="/assets/nexbridge-auth.css?v=5">
+  <script src="/assets/nexbridge-login.js?v=5" defer></script>
 </head>
 <body class="auth-page">
   <div class="glass-pools" aria-hidden="true"><i></i><i></i><i></i></div>
   <main class="auth-glass auth-panel">
     <aside class="auth-side" aria-labelledby="school-panel-title">
-      <h2 id="school-panel-title">Run your whole school in one place</h2>
-      <p>Attendance, scores, fees and messages to parents, kept together and kept safe.</p>
+      <h2 id="school-panel-title">Start the day with NexBridge</h2>
+      <p>Check the register, review results and keep families up to date from one workspace.</p>
       <div class="auth-scene" aria-hidden="true">
         <div class="glass-ball">
           <div class="glass-ball-liquid"></div>
@@ -24,19 +24,19 @@
         </div>
         <b class="auth-note" style="--order:0">
           <svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg>
-          Present, 7:42 am
+          Checked in, 8:16 am
         </b>
         <b class="auth-note" style="--order:1">
           <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 11h3l4 3a3 3 0 0 0 4 0l4-3h3"/></svg>
-          GH₵450 paid online
+          Online payment of GH₵570
         </b>
         <b class="auth-note" style="--order:2">
           <svg viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h6m-6 4h8m-8 4h5"/></svg>
-          Report card ready
+          Term report available
         </b>
         <b class="auth-note" style="--order:3">
           <svg viewBox="0 0 24 24"><path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm8 0v4m-2-2h4M4 17v4m-2-2h4"/></svg>
-          Ask Jarvis
+          Open Jarvis
         </b>
       </div>
     </aside>
@@ -46,30 +46,20 @@
         <a href="/" aria-label="NexBridge EduOs homepage">
           <img src="/assets/nexbridge-horizontal.png" width="900" height="166" alt="NexBridge EduOs">
         </a>
-        <h1 id="welcome-title">Welcome Back</h1>
-        <p>Please sign in to your NexBridge EduOs account</p>
+        <h1 id="welcome-title">Welcome to NexBridge</h1>
+        <p>Enter your details to open your school workspace.</p>
       </header>
-      <div class="sign-in-tabs" role="tablist" aria-label="Sign-in method">
-        <button type="button" role="tab" id="account-tab" aria-selected="true" aria-controls="sign-in-panel">Email / Phone</button>
-        <button type="button" role="tab" id="school-tab" aria-selected="false" aria-controls="sign-in-panel" tabindex="-1">School Code</button>
-      </div>
-      <div id="sign-in-panel" role="tabpanel" aria-labelledby="account-tab">
+      <div class="sign-in-methods">
         <!-- sign-in-error -->
         <form method="post" action="/demo/sign-in">
-          <input type="hidden" name="method" id="sign-in-method" value="account">
           <div class="sign-in-fields">
-            <label for="identifier"><span id="identifier-label">Email or Phone Number</span><span class="required-mark" aria-hidden="true">*</span></label>
+            <label for="identifier">Email or Phone Number<span class="required-mark" aria-hidden="true">*</span></label>
             <input id="identifier" name="identifier" type="text" placeholder="name@school.edu.gh or 0244123456"
-              autocomplete="username" autocapitalize="none" maxlength="254" required>
+              autocomplete="username" autocapitalize="none" aria-describedby="account-help" maxlength="254" required>
             <p class="account-help" id="account-help">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2a9 9 0 0 1 9 9M13 6a5 5 0 0 1 5 5M5 2H3a1 1 0 0 0-1 1 19 19 0 0 0 19 19 1 1 0 0 0 1-1v-3l-5-2-2 2a15 15 0 0 1-9-9l2-2-2-5Z"/></svg>
-              Use the email or phone you gave your school.
+              Enter the email address or mobile number registered with your school.
             </p>
-            <div class="school-username" id="school-username" hidden>
-              <label for="username">Username<span class="required-mark" aria-hidden="true">*</span></label>
-              <input id="username" name="username" type="text" autocomplete="username"
-                autocapitalize="none" maxlength="64" placeholder="student.username" disabled>
-            </div>
             <label for="password">Password<span class="required-mark" aria-hidden="true">*</span></label>
             <div class="password-field">
               <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="••••••••••••" required>
@@ -83,11 +73,21 @@
             <a href="/forgot-password">Forgot password?</a>
           </div>
           <button type="submit" class="auth-submit">Sign In <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
-          <a class="demo-link" href="/forgot-password">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            Local demo credentials
-          </a>
         </form>
+        <p class="sign-in-divider">or</p>
+        <a class="google-sign-in" href="/auth/google">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.2 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.79 7.18l7.73 6C44.39 38.03 46.98 31.88 46.98 24.55z"/>
+            <path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.79l-7.73-6c-2.15 1.45-4.92 2.29-8.18 2.29-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          Sign in with Google
+        </a>
+        <a class="demo-link" href="/forgot-password">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Demo account details
+        </a>
       </div>
       </div>
       <footer class="sign-in-credit">NexBridge EduOs by NexBridge Technologies</footer>

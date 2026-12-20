@@ -3,27 +3,177 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Demo workspace | NexBridge EduOs</title>
+  <title>School Admin | NexBridge EduOs</title>
   <link rel="icon" href="/favicon/favicon-32x32.png?v=4">
-  <link rel="stylesheet" href="/assets/nexbridge-login.css">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/assets/school-admin.css?v=finance1">
+  <link rel="stylesheet" href="/assets/school-v18.css?v=board1">
+  <script src="/assets/school-shell.js?v=shared1" defer></script>
+  <script src="/assets/school-admin.js?v=board1" defer></script>
 </head>
-<body>
-  <main class="workspace">
-    <a class="brand" href="/">
-      <img src="/assets/nexbridge-mark.png" width="42" height="42" alt="">
-      NexBridge EduOs
-    </a>
-    <h1>Cedar Grove Learning Academy</h1>
-    <p>Demo workspace with sample data.</p>
-    <dl class="summary">
-      <div><dt>Today’s attendance</dt><dd>28 of 30</dd></div>
-      <div><dt>Fees to follow up</dt><dd>GH₵450</dd></div>
-      <div><dt>Term reports ready</dt><dd>30</dd></div>
-    </dl>
-    <a class="preview" href="/features#ai">Try Jarvis</a>
-    <form method="post" action="/demo/end">
-      <button type="submit" class="primary">Sign out</button>
+<body class="eduos-v18 nav-compact">
+  <!-- school-shell:start -->
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></symbol>
+    <symbol id="icon-learners" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2m2-17a4 4 0 0 1 0 8m4 9v-2a4 4 0 0 0-3-4"/></symbol>
+    <symbol id="icon-attendance" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5 2.5 2.5L16 13"/></symbol>
+    <symbol id="icon-fees" viewBox="0 0 24 24"><path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 1 0 0 6h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7m19 6h-5a2 2 0 0 0 0 4h5m-5-2h.01"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="icon-exit" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3m13-8h4v16h-4"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  </svg>
+  <a class="skip-link" href="#admin-main">Skip to dashboard</a>
+  <div class="admin-shell">
+    <aside class="sidebar">
+      <a class="admin-brand" href="#overview">
+        <img src="/assets/nexbridge-mark.png" alt="" width="42" height="42">
+        <span>NexBridge <strong>EduOs</strong></span>
+      </a>
+      <div class="school-identity"><span class="school-initials" aria-hidden="true">SR</span><span><b>Sunbird Ridge Academy</b><small>School administration</small></span></div>
+      <nav id="school-nav" class="admin-nav grouped-tools" aria-label="School dashboard">
+        <a href="#overview" data-nav="overview" class="nav-home" aria-current="page"><svg aria-hidden="true"><use href="#icon-overview"></use></svg><span>Overview</span></a>
+        <details name="dashboard-tools" class="school-group"><summary aria-label="Learners" title="Learners"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg><span>Learners</span><svg class="group-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
+          <div class="nav-sub"><a href="#learners" data-nav="learners">Learner directory</a><a href="/school-admin/admissions">Admissions</a><a href="/school-admin/id-cards">Learner ID cards</a></div></details>
+        <details name="dashboard-tools" class="school-group"><summary aria-label="Academics" title="Academics"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5 2.5 2.5L16 13"/></svg><span>Academics</span><svg class="group-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
+          <div class="nav-sub"><a href="#attendance" data-nav="attendance">Attendance registers</a><a href="/school-admin/timetable">Timetable</a><a href="/school-admin/reports">Exams &amp; results</a><a href="/school-admin/lessons">Lesson planning</a></div></details>
+        <details name="dashboard-tools" class="school-group"><summary aria-label="Finance" title="Finance"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16v14H4z M4 6l13-3v3 M15 11h5v5h-5z"/></svg><span>Finance</span><svg class="group-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
+          <div class="nav-sub"><a href="#fees" data-nav="fees">Fees &amp; billing</a></div></details>
+        <details name="dashboard-tools" class="school-group"><summary aria-label="Staff" title="Staff"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M21 21v-2a4 4 0 0 0-3-4m-2-12a4 4 0 0 1 0 8"/></svg><span>Staff</span><svg class="group-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
+          <div class="nav-sub"><a href="/school-admin/staff">Staff &amp; roles</a></div></details>
+        <details name="dashboard-tools" class="school-group"><summary aria-label="Communication" title="Communication"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v12H9l-4 3v-3H3z M7 10h10 M7 14h7"/></svg><span>Communication</span><svg class="group-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
+          <div class="nav-sub"><a href="/school-admin/messages">School updates</a><a href="/portal-login">Family &amp; learner portal</a></div></details>
+        <details name="dashboard-tools" class="school-group"><summary aria-label="Operations" title="Operations"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg><span>Operations</span><svg class="group-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
+          <div class="nav-sub"><a href="/offline-tools.html">Offline classroom tools</a><a href="/school-admin/jarvis">Jarvis briefing</a></div></details>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="admin-profile"><span aria-hidden="true">SA</span><div><b>School administrator</b><small>Local demo</small></div><button type="button" id="collapse-sidebar" class="collapse-nav" aria-controls="school-nav" aria-expanded="true" aria-label="Expand sidebar" title="Expand sidebar"><svg aria-hidden="true"><path d="M4 5h16v14H4z M9 5v14 M16 8l-3 4 3 4"></path></svg></button></div>
+        <form method="post" action="/demo/end">
+          <button type="submit" class="sign-out" aria-label="Sign out" title="Sign out"><svg><use href="#icon-exit"></use></svg><span>Sign out</span></button>
+        </form>
+      </div>
+    </aside>
+    <main id="admin-main">
+      <header class="topbar">
+        <div class="breadcrumbs">School admin <span aria-hidden="true">/</span> <strong id="current-view">Overview</strong></div>
+        <div class="topbar-actions"><button type="button" class="button subtle search-action" id="quick-search"><svg><use href="#icon-search"></use></svg><span>Find a learner</span></button><button class="icon-button bell-button" type="button" id="followups-bell" aria-label="Follow-up notifications" aria-expanded="false" aria-controls="followups-panel"><svg aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M9 20a3 3 0 0 0 6 0"></path></svg><span id="bell-dot" class="bell-dot" hidden></span></button></div>
+        <section id="followups-panel" class="surface notifications" aria-labelledby="followups-panel-title" hidden><h2 id="followups-panel-title">Needs attention</h2><p id="followups-summary">Loading follow-ups.</p><a href="#overview" class="text-action">Open the overview</a></section>
+      </header>
+      <div class="admin-content">
+        <!-- school-shell:end -->
+        <div id="load-error" class="notice error" role="alert" hidden><span id="load-error-message"></span> <button type="button" id="retry-load" class="button subtle">Retry</button></div>
+        <div class="admin-toast" id="admin-toast" role="status" hidden></div>
+
+        <section id="overview" class="admin-view" aria-labelledby="overview-title"><div class="overview-grid"><div class="overview-stack"><header class="v18-hero"><div class="v18-hero-copy"><span class="workspace-label">NEXBRIDGE EDUOS / SCHOOL ADMIN</span><h1 id="overview-title">School overview</h1><p id="overview-date">Sunbird Ridge Academy</p><div class="heading-actions"><a class="button primary" href="#attendance">Open registers</a><button type="button" class="button subtle" data-add-learner>Add learner</button></div></div><img class="v18-art" src="/images/school-overview-learning.svg" alt="" width="320" height="176" decoding="async"></header><dl class="metrics" aria-label="School figures">
+            <div><dt><span class="metric-icon" aria-hidden="true"><svg><use href="#icon-learners"></use></svg></span>Learners enrolled</dt><dd id="metric-learners">—</dd><dd class="metric-context"><small id="metric-classes"></small></dd></div>
+            <div><dt><span class="metric-icon" aria-hidden="true"><svg><use href="#icon-attendance"></use></svg></span>Attendance rate</dt><dd id="metric-attendance">—</dd><dd class="metric-context"><small id="metric-attendance-detail"></small></dd></div>
+            <div><dt><span class="metric-icon" aria-hidden="true"><svg><use href="#icon-fees"></use></svg></span>Fees received</dt><dd id="metric-collected">—</dd><dd class="metric-context"><small>For the selected day</small></dd></div>
+            <div><dt><span class="metric-icon" aria-hidden="true"><svg><use href="#icon-clock"></use></svg></span>Fees outstanding</dt><dd id="metric-outstanding">—</dd><dd class="metric-context"><small id="metric-debtors"></small></dd></div>
+          </dl><div class="v18-duo"><section class="surface" aria-labelledby="trend-title">
+              <header class="surface-heading"><div><h2 id="trend-title">Attendance trend</h2><p>Select a day to view its register and fees</p></div></header>
+              <div class="chart" id="attendance-chart" role="group" aria-label="Daily learner check-ins"></div>
+            </section><section class="surface" aria-labelledby="recent-title">
+              <header class="surface-heading"><div><h2 id="recent-title">Recent payments</h2><p>Latest entries in the fee ledger</p></div><a class="text-action" href="#fees">View ledger <svg><use href="#icon-arrow"></use></svg></a></header>
+              <ul class="recent-payments" id="recent-payments"></ul>
+            </section></div><section class="surface" aria-labelledby="collections-title"><header class="surface-heading"><div><h2 id="collections-title">School tools</h2><p>Go straight to the work you need</p></div></header><div class="v18-tiles">
+<a class="v18-tile" href="/school-admin/admissions"><span><svg aria-hidden="true"><use href="#icon-learners"></use></svg></span><span><b>Admissions</b><small>Enquiries and enrolment</small></span></a>
+<a class="v18-tile" href="/school-admin/reports"><span><svg aria-hidden="true"><use href="#icon-check"></use></svg></span><span><b>Exams &amp; results</b><small>Review and publish reports</small></span></a>
+<a class="v18-tile" href="/school-admin/jarvis"><span><svg aria-hidden="true"><use href="#icon-search"></use></svg></span><span><b>Jarvis briefing</b><small>Ask about school records</small></span></a>
+</div></section></div><div class="overview-stack"><section class="surface v18-calendar" aria-labelledby="week-month"><h2 id="week-month">School week</h2><p id="week-note">Choose a day to see its attendance and payments.</p><div class="v18-week" id="week-days" role="group" aria-label="Select a register date"></div></section><section class="surface" aria-labelledby="priority-title">
+  <header class="surface-heading"><div><h2 id="priority-title">Needs attention</h2><p>School office follow-ups</p></div></header>
+  <ul class="priority-list">
+  <li><div><b>Class registers</b><small id="followups-attendance">Loading attendance</small><div id="followups-classes" class="class-links"></div></div><a class="text-action" href="#attendance">Open</a></li>
+  <li><div><b>Fee balances</b><small id="followups-fees">Loading fee balances</small></div><a class="text-action" href="#fees">Open ledger</a></li>
+  <li><div><b>Admissions</b><small>Review enquiries and pending enrolments</small></div><a class="text-action" href="/school-admin/admissions">Review</a></li>
+  <li><div><b>Results and lesson notes</b><small>Review results or open the lesson review queue</small></div><div><a class="text-action" href="/school-admin/reports">Results</a><br><a class="text-action" href="/school-admin/lessons">Lessons</a></div></li>
+  </ul>
+</section><section class="register-banner" aria-labelledby="banner-title">
+            <div class="banner-copy">
+              <span class="banner-date" id="register-day"></span>
+              <h2 id="banner-title">Daily attendance</h2>
+              <p id="register-summary">Loading the register…</p>
+              <a class="button banner-button" href="#attendance">Open register <svg><use href="#icon-arrow"></use></svg></a>
+            </div>
+          </section></div></div></section>
+
+        <section id="learners" class="admin-view" aria-labelledby="learners-title" hidden>
+          <header class="page-heading">
+            <div><h1 id="learners-title">Learner directory</h1><p>Browse class lists and guardian details.</p></div>
+            <button type="button" class="button primary" data-add-learner><svg><use href="#icon-plus"></use></svg>Add learner</button>
+          </header>
+          <section class="surface">
+            <div class="table-toolbar">
+              <label class="search-field"><svg><use href="#icon-search"></use></svg><span class="sr-only">Search learners</span><input id="learner-search" type="search" placeholder="Search by name or learner ID"></label>
+              <label class="select-field">Class <select id="learner-class"><option value="">All classes</option></select></label>
+            </div>
+            <div class="table-scroll">
+              <table><caption class="sr-only">Learner directory</caption><thead><tr><th scope="col">Learner</th><th scope="col">Class</th><th scope="col">Guardian</th><th scope="col">Fee balance</th></tr></thead><tbody id="learner-rows"></tbody></table>
+            </div>
+            <p class="table-count" id="learner-count" aria-live="polite"></p>
+          </section>
+        </section>
+
+        <section id="attendance" class="admin-view" aria-labelledby="attendance-title" hidden>
+          <header class="page-heading"><div><h1 id="attendance-title">Attendance register</h1><p>Choose a day and mark each learner’s status.</p></div></header>
+          <section class="surface">
+            <div class="table-toolbar">
+              <label class="select-field">Register date <input id="attendance-date" type="date"></label>
+              <label class="select-field">Class <select id="attendance-class"><option value="">All classes</option></select></label>
+            </div>
+            <div class="attendance-summary" id="attendance-count" aria-live="polite"></div>
+            <div class="table-scroll">
+              <table><caption class="sr-only">Daily attendance register</caption><thead><tr><th scope="col">Learner</th><th scope="col">Class</th><th scope="col">Status</th></tr></thead><tbody id="attendance-rows"></tbody></table>
+            </div>
+          </section>
+        </section>
+
+        <section id="fees" class="admin-view" aria-labelledby="fees-title" hidden>
+          <header class="page-heading">
+            <div><h1 id="fees-title">Finance</h1><p>Review outstanding balances and record payments already received.</p></div>
+            <button type="button" class="button primary" data-record-payment><svg><use href="#icon-plus"></use></svg>Record payment</button>
+          </header>
+          <nav class="finance-tabs" aria-label="Finance views"><a href="#fees" aria-current="page">Fees &amp; receipts</a><a href="/school-admin/billing">Class billing</a></nav>
+          <section class="surface fee-surface" aria-labelledby="balances-title">
+            <header class="surface-heading"><div><h2 id="balances-title">Outstanding balances</h2><p id="balance-total"></p></div></header>
+            <div class="table-scroll">
+              <table><caption class="sr-only">Outstanding learner balances</caption><thead><tr><th scope="col">Learner</th><th scope="col">Term fees</th><th scope="col">Paid</th><th scope="col">Outstanding</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="balance-rows"></tbody></table>
+            </div>
+          </section>
+          <section class="surface fee-surface" aria-labelledby="history-title">
+            <header class="surface-heading"><div><h2 id="history-title">Payment history</h2><p>Latest 50 entries</p></div></header>
+            <div class="table-scroll">
+              <table><caption class="sr-only">Payment history</caption><thead><tr><th scope="col">Receipt</th><th scope="col">Learner</th><th scope="col">Date</th><th scope="col">Method</th><th scope="col">Amount</th></tr></thead><tbody id="payment-rows"></tbody></table>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="learner-dialog" aria-labelledby="add-learner-title">
+    <div class="dialog-heading"><div><h2 id="add-learner-title">Add learner</h2><p>Create a learner record in the local workspace.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="Close"><svg><use href="#icon-close"></use></svg></button></div>
+    <form id="learner-form">
+      <label>Full name<input name="name" maxlength="90" required autofocus></label>
+      <label>Class<select name="class_name" required></select></label>
+      <label>Guardian name<input name="guardian" maxlength="90" required></label>
+      <label>Term fees in GH₵ <input name="term_fee" type="number" min="0" max="100000" step=".01" inputmode="decimal" placeholder="0.00"></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button subtle" data-close-dialog>Cancel</button><button type="submit" class="button primary">Save learner</button></div>
     </form>
-  </main>
+  </dialog>
+  <dialog id="payment-dialog" aria-labelledby="record-payment-title">
+    <div class="dialog-heading"><div><h2 id="record-payment-title">Record payment</h2><p>Log a payment received outside NexBridge.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="Close"><svg><use href="#icon-close"></use></svg></button></div>
+    <form id="payment-form">
+      <label>Learner<select name="student_id" required autofocus></select></label>
+      <label>Amount in GH₵<input name="amount" type="number" min=".01" step=".01" inputmode="decimal" placeholder="0.00" required></label>
+      <label>Payment method<select name="method" required></select></label>
+      <label>Payment date<input name="day" type="date" required></label>
+      <p class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="button subtle" data-close-dialog>Cancel</button><button type="submit" class="button primary">Save payment</button></div>
+    </form>
+  </dialog>
 </body>
 </html>

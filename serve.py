@@ -1,14 +1,27 @@
+import json
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from secrets import token_urlsafe
+from sqlite3 import Error as DatabaseError
 from threading import Lock
 from time import monotonic
 from urllib.parse import parse_qs, urlsplit
 
+from google_sign_in import CALLBACK_PATH, begin_flow, load_client, verify_callback
+from school_admin import InputError
+from school_platform import SchoolPlatform
+from school_routes import SchoolRoutes
+
 SITE = Path(__file__).resolve().parent / "site"
+school_store = SchoolPlatform(SITE.parent / "data" / "school-admin.sqlite3")
+ADMIN_WRITES = {
+    "/api/admin/students": "add_student",
+    "/api/admin/attendance": "mark_attendance",
+    "/api/admin/payments": "record_payment",
+}
 PAGES = {
     "/login", "/forgot-password", "/features", "/pricing", "/how-it-works", "/contact",
     "/privacy-policy", "/terms-of-service",
@@ -19,14 +32,29 @@ SESSION_SECONDS = 3600
 REMEMBER_SECONDS = 7 * 24 * 3600
 DEMO_EMAIL = "demo@nexbridge.example"
 DEMO_PHONES = {"0200000000", "+233200000000", "233200000000"}
-DEMO_SCHOOL_CODE = "cedar-demo"
-DEMO_USERNAME = "demo"
 DEMO_PASSWORD = "NexBridgeDemo2026"
+GOOGLE_FLOW_COOKIE = "nexbridge_google_state"
+GOOGLE_FLOW_SECONDS = 600
+GOOGLE_COOKIE_OPTIONS = "Path=/auth/google; HttpOnly; SameSite=Lax"
+google_client = load_client(SITE.parent)
+google_flows = {}
 demo_sessions = {}
 session_lock = Lock()
+LOGIN_ERRORS = {
+    "error=credentials": b'Those sign-in details did not match. <a href="/forgot-password">Check the demo credentials</a>.',
+    "error=google-setup": b'Google sign-in needs an OAuth client configured for this site. You can use the demo account in the meantime.',
+    "error=google-cancelled": b'Google sign-in was cancelled. You can try again.',
+    "error=google": b'Google sign-in could not be completed. Please try again.',
+}
 
 
-class Local(SimpleHTTPRequestHandler):
+class Local(SchoolRoutes, SimpleHTTPRequestHandler):
+    portal_password = DEMO_PASSWORD
+
+    @property
+    def school_data(self):
+        return school_store
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(SITE), **kwargs)
 
@@ -36,42 +64,175 @@ class Local(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         route = self.route()
-        local_form = route in {"/login.html", "/workspace.html"}
+        local_form = route in {"/login.html", "/workspace.html", "/portal", "/portal-login", "/offline-tools.html", "/school-admin"} or route.startswith("/school-admin/")
         form_action = "'self'" if local_form else "'none'"
         self.send_header(
             "Content-Security-Policy",
             f"connect-src 'self'; form-action {form_action}; frame-src 'none'; "
             "frame-ancestors 'none'; script-src 'self' 'unsafe-inline'",
         )
-        if local_form or route.startswith("/demo/"):
+        if local_form or route.startswith(("/demo/", "/auth/", "/api/")):
             self.send_header("Cache-Control", "no-store")
+        if route.startswith("/auth/"):
+            self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
 
-    def session_token(self):
+    def cookie_value(self, name):
         try:
             cookie = SimpleCookie(self.headers.get("Cookie", ""))
         except CookieError:
             return ""
-        session = cookie.get(SESSION_COOKIE)
+        session = cookie.get(name)
         return session.value if session else ""
 
-    def redirect(self, location, cookie=None):
+    def signed_in(self):
+        with session_lock:
+            return demo_sessions.get(self.cookie_value(SESSION_COOKIE), 0) > monotonic()
+
+    def correct_local_origin(self):
+        origin = self.headers.get("Origin")
+        return origin in LOCAL_ORIGINS and origin == f"http://{self.headers.get('Host')}"
+
+    def send_json(self, status, payload):
+        content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+    def admin_request(self, path, query=None):
+        if not self.signed_in():
+            self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Sign in to open the workspace."})
+            return
+        try:
+            if path == "/api/admin/dashboard" and query is not None:
+                day = parse_qs(query, max_num_fields=4).get("day", [None])[-1]
+                data = school_store.snapshot(day)
+                self.send_json(HTTPStatus.OK, data)
+                return
+            if not self.correct_local_origin():
+                self.send_json(HTTPStatus.FORBIDDEN, {"error": "Open the dashboard directly on this computer."})
+                return
+            if self.headers.get_content_type() != "application/json":
+                raise InputError("Send a valid dashboard form.")
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 4096:
+                raise InputError("Send a valid dashboard form.")
+            payload = json.loads(self.rfile.read(length))
+            if not isinstance(payload, dict):
+                raise InputError("Send a valid dashboard form.")
+            result = getattr(school_store, ADMIN_WRITES[path])(payload)
+            self.send_json(HTTPStatus.OK, result)
+        except InputError as error:
+            self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+        except ValueError:
+            self.send_json(HTTPStatus.BAD_REQUEST, {"error": "Check the form and try again."})
+        except DatabaseError:
+            self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "The local database is unavailable. Please try again."})
+
+    def redirect(self, location, *cookies):
         self.send_response(HTTPStatus.SEE_OTHER)
         self.send_header("Location", location)
         self.send_header("Content-Length", "0")
-        if cookie is not None:
+        for cookie in cookies:
             self.send_header("Set-Cookie", cookie)
         self.end_headers()
+
+    def log_request(self, code="-", size="-"):
+        if urlsplit(self.path).path == CALLBACK_PATH:
+            self.log_message('"%s %s" %s %s', self.command, CALLBACK_PATH, str(code), str(size))
+        else:
+            super().log_request(code, size)
+
+    def sign_in(self, remember=False, google=False):
+        now = monotonic()
+        token = token_urlsafe(32)
+        with session_lock:
+            for expired in [key for key, expiry in demo_sessions.items() if expiry <= now]:
+                del demo_sessions[expired]
+            demo_sessions.pop(self.cookie_value(SESSION_COOKIE), None)
+            demo_sessions[token] = now + (REMEMBER_SECONDS if remember else SESSION_SECONDS)
+        max_age = f"; Max-Age={REMEMBER_SECONDS}" if remember else ""
+        session_cookie = f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite={'Lax' if google else 'Strict'}{max_age}"
+        if google:
+            self.redirect("/workspace", session_cookie, self.clear_google_cookie())
+        else:
+            self.redirect("/workspace", session_cookie)
+
+    def clear_google_cookie(self):
+        return f"{GOOGLE_FLOW_COOKIE}=; {GOOGLE_COOKIE_OPTIONS}; Max-Age=0"
+
+    def start_google_sign_in(self):
+        if not google_client:
+            self.redirect("/login?error=google-setup")
+            return
+        if self.headers.get("Host") != google_client.callback_host:
+            self.redirect(f"http://{google_client.callback_host}/auth/google")
+            return
+        now = monotonic()
+        flow, authorization_url = begin_flow(google_client, now + GOOGLE_FLOW_SECONDS)
+        with session_lock:
+            for expired in [key for key, item in google_flows.items() if item.expires_at <= now]:
+                del google_flows[expired]
+            google_flows.pop(self.cookie_value(GOOGLE_FLOW_COOKIE), None)
+            google_flows[flow.state] = flow
+        self.redirect(authorization_url, f"{GOOGLE_FLOW_COOKIE}={flow.state}; {GOOGLE_COOKIE_OPTIONS}; Max-Age={GOOGLE_FLOW_SECONDS}")
+
+    def finish_google_sign_in(self, query):
+        if not google_client or self.headers.get("Host") != google_client.callback_host:
+            self.redirect("/login?error=google-setup")
+            return
+        try:
+            params = parse_qs(query, max_num_fields=16)
+        except ValueError:
+            self.redirect("/login?error=google")
+            return
+        state = self.cookie_value(GOOGLE_FLOW_COOKIE)
+        if not state or params.get("state") != [state]:
+            self.redirect("/login?error=google")
+            return
+        with session_lock:
+            flow = google_flows.pop(state, None)
+        if not flow or flow.expires_at <= monotonic():
+            self.redirect("/login?error=google", self.clear_google_cookie())
+            return
+        if params.get("error") == ["access_denied"]:
+            self.redirect("/login?error=google-cancelled", self.clear_google_cookie())
+            return
+        codes = params.get("code", [])
+        try:
+            verified = "error" not in params and len(codes) == 1 and verify_callback(google_client, flow, codes[0])
+        except ImportError:
+            self.redirect("/login?error=google-setup", self.clear_google_cookie())
+            return
+        if verified:
+            self.sign_in(google=True)
+        else:
+            self.redirect("/login?error=google", self.clear_google_cookie())
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path == "/auth/google":
+            self.start_google_sign_in()
+        elif url.path == CALLBACK_PATH:
+            self.finish_google_sign_in(url.query)
+        elif url.path == "/api/admin/dashboard":
+            self.admin_request(url.path, query=url.query)
+        elif self.read_school_route(url.path, url.query):
+            return
+        else:
+            super().do_GET()
 
     def send_head(self):
         route = self.route()
         if route in {"/login", "/login.html"}:
             query = urlsplit(self.path).query
             self.path = "/login.html"
-            if query in {"error=credentials", "error=credentials&method=school"}:
+            if query in LOGIN_ERRORS:
                 content = (SITE / "login.html").read_bytes().replace(
                     b"<!-- sign-in-error -->",
-                    b'<p class="sign-in-error" role="alert">Those sign-in details did not match. <a href="/forgot-password">Check the demo credentials</a>.</p>',
+                    b'<p class="sign-in-error" role="alert">' + LOGIN_ERRORS[query] + b'</p>',
                 )
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -79,9 +240,7 @@ class Local(SimpleHTTPRequestHandler):
                 self.end_headers()
                 return BytesIO(content)
         elif route in {"/workspace", "/workspace.html"}:
-            with session_lock:
-                active = demo_sessions.get(self.session_token(), 0) > monotonic()
-            if not active:
+            if not self.signed_in():
                 self.redirect("/login")
                 return None
             self.path = "/workspace.html"
@@ -98,58 +257,49 @@ class Local(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
+        if path in ADMIN_WRITES:
+            self.admin_request(path)
+            return
+        if self.write_school_route(path):
+            return
         if path not in {"/demo/sign-in", "/demo/end"}:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
-        origin = self.headers.get("Origin")
-        if origin not in LOCAL_ORIGINS or origin != f"http://{self.headers.get('Host')}":
+        if not self.correct_local_origin():
             self.send_error(HTTPStatus.FORBIDDEN)
             return
-        if path == "/demo/sign-in":
+        if path == "/demo/end":
+            with session_lock:
+                demo_sessions.pop(self.cookie_value(SESSION_COOKIE), None)
+            self.redirect("/login", f"{SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0")
+        else:
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= 2048 or self.headers.get_content_type() != "application/x-www-form-urlencoded":
                     raise ValueError
-                fields = parse_qs(self.rfile.read(length).decode("utf-8"), max_num_fields=5)
+                fields = parse_qs(self.rfile.read(length).decode("utf-8"), max_num_fields=3)
             except ValueError:
                 self.redirect("/login?error=credentials")
                 return
             identifiers = fields.get("identifier", [""])
             identifier = identifiers[0].strip().casefold()
-            school_sign_in = fields.get("method") == ["school"]
-            if school_sign_in:
-                usernames = fields.get("username", [""])
-                identifier_matches = (
-                    identifier == DEMO_SCHOOL_CODE
-                    and len(usernames) == 1
-                    and usernames[0].strip().casefold() == DEMO_USERNAME
-                )
-            else:
-                phone = identifier.translate(str.maketrans("", "", " -()."))
-                identifier_matches = fields.get("method") == ["account"] and (
-                    identifier == DEMO_EMAIL or phone in DEMO_PHONES
-                )
+            phone = identifier.translate(str.maketrans("", "", " -()."))
+            identifier_matches = identifier == DEMO_EMAIL or phone in DEMO_PHONES
             if len(identifiers) != 1 or not identifier_matches or fields.get("password") != [DEMO_PASSWORD]:
-                error_url = "/login?error=credentials"
-                if school_sign_in:
-                    error_url += "&method=school"
-                self.redirect(error_url)
+                self.redirect("/login?error=credentials")
                 return
-
-        with session_lock:
-            now = monotonic()
-            for expired in [key for key, expiry in demo_sessions.items() if expiry <= now]:
-                del demo_sessions[expired]
-            demo_sessions.pop(self.session_token(), None)
-            if path == "/demo/sign-in":
-                token = token_urlsafe(32)
-                remember = fields.get("remember") == ["yes"]
-                demo_sessions[token] = now + (REMEMBER_SECONDS if remember else SESSION_SECONDS)
-                destination, max_age = "/workspace", f"; Max-Age={REMEMBER_SECONDS}" if remember else ""
-            else:
-                token, destination, max_age = "", "/login", "; Max-Age=0"
-        self.redirect(destination, f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict{max_age}")
+            self.sign_in(remember=fields.get("remember") == ["yes"])
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("127.0.0.1", 4173), Local).serve_forever()
+    from argparse import ArgumentParser
+
+    parser = ArgumentParser(description="Run the local NexBridge EduOS demo.")
+    parser.add_argument("--port", type=int, default=4173)
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("port must be between 1 and 65535")
+    LOCAL_ORIGINS = {f"http://{host}:{args.port}" for host in ("127.0.0.1", "localhost")}
+    if google_client and google_client.callback_host.rsplit(":", 1)[-1] != str(args.port):
+        google_client = None
+    ThreadingHTTPServer(("127.0.0.1", args.port), Local).serve_forever()
