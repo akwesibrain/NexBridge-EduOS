@@ -210,6 +210,7 @@ class SchoolRoutes:
             ("messages", "notice"): store.add_notice,
             ("lessons", "lesson"): store.save_lesson,
             ("staff", "staff"): store.save_staff,
+            ("settings", "settings"): store.save_workspace_settings,
             ("timetable", "schedule"): store.save_timetable,
             ("website", "site"): store.save_site,
         }

@@ -132,7 +132,9 @@ function renderOverview() {
   const marked = students.filter((learner) => learner.status).length;
   const owing = students.filter((learner) => balance(learner) > 0);
   renderFollowups(students, owing);
-  $("#overview-date").textContent = `Sunbird Ridge Academy · ${longDay.format(timestamp(day))}`;
+  const prefs = dashboard.settings;
+  $("#overview-date").textContent = [prefs?.display_name || "Sunbird Ridge Academy", prefs?.overview_term,
+    longDay.format(timestamp(day))].filter(Boolean).join(" · ");
   $("#register-day").textContent = longDay.format(timestamp(day));
   renderSchoolWeek(day, dashboard.today);
   $("#register-summary").textContent = marked
@@ -160,12 +162,22 @@ function renderOverview() {
     : '<li class="empty-state">No payments have been recorded.</li>';
 }
 
+const learnerSort = {key:"", direction:1};
+const learnerCollator = new Intl.Collator("en-GH", {numeric:true, sensitivity:"base"});
 function renderLearners() {
   if (!dashboard) return;
   const query = $("#learner-search").value.trim().toLowerCase();
   const chosenClass = $("#learner-class").value;
+  const fees = $("#learner-fees").value;
   const matches = dashboard.students.filter((learner) => (!chosenClass || learner.class_name === chosenClass) &&
-    (!query || `${learner.name} ${learnerCode(learner.id)} ${learner.guardian}`.toLowerCase().includes(query)));
+    (!fees || (fees === "owing" ? balance(learner) > 0 : balance(learner) === 0)) &&
+    (!query || (learner.name + " " + learnerCode(learner.id) + " " + learner.guardian).toLowerCase().includes(query)));
+  if (learnerSort.key) {
+    matches.sort((a,b) => learnerSort.direction * (learnerSort.key === "balance"
+      ? balance(a) - balance(b)
+      : learnerCollator.compare(a[learnerSort.key === "class" ? "class_name" : "name"], b[learnerSort.key === "class" ? "class_name" : "name"])));
+  }
+  $("#learner-clear").hidden = !(query || chosenClass || fees);
   $("#learner-rows").innerHTML = matches.map((learner) => `
     <tr><th scope="row">${learnerCell(learner)}</th><td>${escapeHTML(learner.class_name)}</td>
     <td>${escapeHTML(learner.guardian)}</td><td>${amount(balance(learner))}</td></tr>`).join("") ||
@@ -300,6 +312,11 @@ function renderFollowups(students, owing) {
     if (!learner.status) pending.set(learner.class_name, (pending.get(learner.class_name) || 0) + 1);
   });
   const total = [...pending.values()].reduce((sum, value) => sum + value, 0);
+  const progress = $("#register-progress");
+  progress.max = Math.max(1, students.length);
+  progress.value = students.length - total;
+  progress.hidden = students.length === 0;
+  progress.setAttribute("aria-valuetext", progress.value + " of " + students.length + " learner records marked");
   $("#followups-attendance").textContent = total ? total + " unmarked across " + pending.size + (pending.size === 1 ? " class" : " classes") : "All learner attendance marked";
   $("#followups-fees").textContent = owing.length ? owing.length + (owing.length === 1 ? " learner has an open balance" : " learners have open balances") : "No outstanding learner fees";
   $("#bell-dot").hidden = !total && !owing.length;
@@ -327,6 +344,25 @@ $("#quick-search").addEventListener("click", () => {
 $("#retry-load").addEventListener("click", () => refresh());
 $("#learner-search").addEventListener("input", renderLearners);
 $("#learner-class").addEventListener("change", renderLearners);
+$("#learner-fees").addEventListener("change", renderLearners);
+$("#learner-clear").addEventListener("click", () => {
+  for (const id of ["learner-search","learner-class","learner-fees"]) document.getElementById(id).value = "";
+  renderLearners();
+  $("#learner-search").focus();
+});
+for (const button of $$("[data-learner-sort]")) button.addEventListener("click", () => {
+  const key = button.dataset.learnerSort;
+  learnerSort.direction = learnerSort.key === key ? -learnerSort.direction : key === "balance" ? -1 : 1;
+  learnerSort.key = key;
+  for (const other of $$("[data-learner-sort]")) {
+    const header = other.closest("th");
+    other.querySelector("span").textContent = other !== button ? "↕" : learnerSort.direction === 1 ? "↑" : "↓";
+    if (other === button) header.setAttribute("aria-sort", learnerSort.direction === 1 ? "ascending" : "descending");
+    else header.removeAttribute("aria-sort");
+  }
+  renderLearners();
+});
+
 $("#attendance-class").addEventListener("change", renderAttendance);
 $("#attendance-chart").addEventListener("click", async (event) => {
   const button = event.target.closest("[data-chart-day]");
