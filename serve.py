@@ -109,6 +109,7 @@ class Local(SchoolRoutes, SimpleHTTPRequestHandler):
             if path == "/api/admin/dashboard" and query is not None:
                 day = parse_qs(query, max_num_fields=4).get("day", [None])[-1]
                 data = school_store.snapshot(day)
+                data["settings"] = school_store.workspace_settings()
                 self.send_json(HTTPStatus.OK, data)
                 return
             if not self.correct_local_origin():

@@ -7,9 +7,9 @@
   <link rel="icon" href="/favicon/favicon-32x32.png?v=4">
   <link rel="stylesheet" href="/fonts/fonts.css">
   <link rel="stylesheet" href="/assets/school-admin.css?v=finance1">
-  <link rel="stylesheet" href="/assets/school-v18.css?v=board1">
+  <link rel="stylesheet" href="/assets/school-v18.css?v=toolkit1">
   <script src="/assets/school-shell.js?v=shared1" defer></script>
-  <script src="/assets/school-admin.js?v=board1" defer></script>
+  <script src="/assets/school-admin.js?v=settings1" defer></script>
 </head>
 <body class="eduos-v18 nav-compact">
   <!-- school-shell:start -->
@@ -47,7 +47,7 @@
         <details name="dashboard-tools" class="school-group"><summary aria-label="Communication" title="Communication"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v12H9l-4 3v-3H3z M7 10h10 M7 14h7"/></svg><span>Communication</span><svg class="group-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
           <div class="nav-sub"><a href="/school-admin/messages">School updates</a><a href="/portal-login">Family &amp; learner portal</a></div></details>
         <details name="dashboard-tools" class="school-group"><summary aria-label="Operations" title="Operations"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg><span>Operations</span><svg class="group-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary>
-          <div class="nav-sub"><a href="/offline-tools.html">Offline classroom tools</a><a href="/school-admin/jarvis">Jarvis briefing</a></div></details>
+          <div class="nav-sub"><a href="/offline-tools.html">Offline classroom tools</a><a href="/school-admin/jarvis">Jarvis briefing</a><a href="/school-admin/settings">Settings</a><a href="/school-admin/audit">Audit logs</a></div></details>
       </nav>
       <div class="sidebar-bottom">
         <div class="admin-profile"><span aria-hidden="true">SA</span><div><b>School administrator</b><small>Local demo</small></div><button type="button" id="collapse-sidebar" class="collapse-nav" aria-controls="school-nav" aria-expanded="true" aria-label="Expand sidebar" title="Expand sidebar"><svg aria-hidden="true"><path d="M4 5h16v14H4z M9 5v14 M16 8l-3 4 3 4"></path></svg></button></div>
@@ -59,9 +59,17 @@
     <main id="admin-main">
       <header class="topbar">
         <div class="breadcrumbs">School admin <span aria-hidden="true">/</span> <strong id="current-view">Overview</strong></div>
-        <div class="topbar-actions"><button type="button" class="button subtle search-action" id="quick-search"><svg><use href="#icon-search"></use></svg><span>Find a learner</span></button><button class="icon-button bell-button" type="button" id="followups-bell" aria-label="Follow-up notifications" aria-expanded="false" aria-controls="followups-panel"><svg aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M9 20a3 3 0 0 0 6 0"></path></svg><span id="bell-dot" class="bell-dot" hidden></span></button></div>
+        <div class="topbar-actions"><button type="button" id="quick-actions" class="button subtle search-action" aria-label="Quick actions" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true"><use href="#icon-search"></use></svg><span>Quick actions</span><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" class="button subtle search-action" id="quick-search"><svg><use href="#icon-search"></use></svg><span>Find a learner</span></button><button class="icon-button bell-button" type="button" id="followups-bell" aria-label="Follow-up notifications" aria-expanded="false" aria-controls="followups-panel"><svg aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M9 20a3 3 0 0 0 6 0"></path></svg><span id="bell-dot" class="bell-dot" hidden></span></button></div>
         <section id="followups-panel" class="surface notifications" aria-labelledby="followups-panel-title" hidden><h2 id="followups-panel-title">Needs attention</h2><p id="followups-summary">Loading follow-ups.</p><a href="#overview" class="text-action">Open the overview</a></section>
       </header>
+      <dialog id="action-palette" class="action-palette" aria-labelledby="action-title">
+        <header class="action-header"><div><h2 id="action-title">Quick actions</h2><p>Go straight to a school tool.</p></div><form method="dialog"><button type="submit" class="icon-button" aria-label="Close quick actions"><svg aria-hidden="true"><use href="#icon-close"></use></svg></button></form></header>
+        <label class="action-search"><span class="sr-only">Search school tools</span><input id="action-search" type="search" placeholder="Try attendance, billing or admissions" autocomplete="off" autofocus></label>
+        <p id="action-status" class="sr-only" role="status"></p>
+        <ul id="action-results" aria-label="Matching school tools"></ul>
+        <p id="action-empty" hidden>No tools match. Try a different search.</p>
+        <footer class="action-help">Use ↑ ↓ to browse, Enter to open, or Esc to close.</footer>
+      </dialog>
       <div class="admin-content">
         <!-- school-shell:end -->
         <div id="load-error" class="notice error" role="alert" hidden><span id="load-error-message"></span> <button type="button" id="retry-load" class="button subtle">Retry</button></div>
@@ -85,7 +93,7 @@
 </div></section></div><div class="overview-stack"><section class="surface v18-calendar" aria-labelledby="week-month"><h2 id="week-month">School week</h2><p id="week-note">Choose a day to see its attendance and payments.</p><div class="v18-week" id="week-days" role="group" aria-label="Select a register date"></div></section><section class="surface" aria-labelledby="priority-title">
   <header class="surface-heading"><div><h2 id="priority-title">Needs attention</h2><p>School office follow-ups</p></div></header>
   <ul class="priority-list">
-  <li><div><b>Class registers</b><small id="followups-attendance">Loading attendance</small><div id="followups-classes" class="class-links"></div></div><a class="text-action" href="#attendance">Open</a></li>
+  <li><div><b>Class registers</b><small id="followups-attendance">Loading attendance</small><progress id="register-progress" max="100" aria-label="Attendance records marked" hidden></progress><div id="followups-classes" class="class-links"></div></div><a class="text-action" href="#attendance">Open</a></li>
   <li><div><b>Fee balances</b><small id="followups-fees">Loading fee balances</small></div><a class="text-action" href="#fees">Open ledger</a></li>
   <li><div><b>Admissions</b><small>Review enquiries and pending enrolments</small></div><a class="text-action" href="/school-admin/admissions">Review</a></li>
   <li><div><b>Results and lesson notes</b><small>Review results or open the lesson review queue</small></div><div><a class="text-action" href="/school-admin/reports">Results</a><br><a class="text-action" href="/school-admin/lessons">Lessons</a></div></li>
@@ -107,10 +115,10 @@
           <section class="surface">
             <div class="table-toolbar">
               <label class="search-field"><svg><use href="#icon-search"></use></svg><span class="sr-only">Search learners</span><input id="learner-search" type="search" placeholder="Search by name or learner ID"></label>
-              <label class="select-field">Class <select id="learner-class"><option value="">All classes</option></select></label>
+              <label class="select-field">Class <select id="learner-class"><option value="">All classes</option></select></label><label class="select-field">Fees <select id="learner-fees"><option value="">Any balance</option><option value="owing">Outstanding</option><option value="paid">No balance</option></select></label><button type="button" id="learner-clear" class="button subtle" hidden>Clear filters</button>
             </div>
             <div class="table-scroll">
-              <table><caption class="sr-only">Learner directory</caption><thead><tr><th scope="col">Learner</th><th scope="col">Class</th><th scope="col">Guardian</th><th scope="col">Fee balance</th></tr></thead><tbody id="learner-rows"></tbody></table>
+              <table><caption class="sr-only">Learner directory</caption><thead><tr><th scope="col"><button type="button" class="sort-control" data-learner-sort="name">Learner <span aria-hidden="true">↕</span></button></th><th scope="col"><button type="button" class="sort-control" data-learner-sort="class">Class <span aria-hidden="true">↕</span></button></th><th scope="col">Guardian</th><th scope="col"><button type="button" class="sort-control" data-learner-sort="balance">Fee balance <span aria-hidden="true">↕</span></button></th></tr></thead><tbody id="learner-rows"></tbody></table>
             </div>
             <p class="table-count" id="learner-count" aria-live="polite"></p>
           </section>

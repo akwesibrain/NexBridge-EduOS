@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 from uuid import uuid4
 
 from school_admin import CLASSES, InputError
-from school_platform import SUBJECTS, TERMS, WEEKDAYS, STAFF_ROLES, integer
+from school_platform import AUDIT_CATEGORIES, SUBJECTS, TERMS, WEEKDAYS, STAFF_ROLES, integer
 from school_providers import available
 
 
@@ -19,6 +19,8 @@ MODULES = {
     "timetable": ("Timetable", "Publish a weekly class schedule."),
     "staff": ("Staff and roles", "Maintain staff assignments and the demo teacher’s access."),
     "jarvis": ("Jarvis", "Ask about the school’s records or outline a lesson."),
+    "settings": ("Settings", "Manage this school workspace and its overview."),
+    "audit": ("Audit logs", "Review recorded changes to school data. Events begin when logging is enabled."),
     "website": ("School website", "Edit and publish the public school profile."),
 }
 
@@ -335,7 +337,44 @@ def website(store, params, answer):
     return form("School profile", "site", fields, "Save school website") + link("View public school website", "/school")
 
 
-RENDERERS = dict(admissions=admissions, reports=reports, **{"id-cards": ids}, billing=billing,
+def settings(store, params, answer):
+    current = store.workspace_settings()
+    profile = form("Overview display", "settings",
+                   field("School display name", "display_name", value=current["display_name"], maxlen=75)
+                   + field("Term shown on overview", "overview_term", options=TERMS, selected=current["overview_term"]),
+                   "Save settings")
+    details = """<section class="module-card"><h2>Workspace access</h2>
+<p>Manage staff assignments and roles. This local demo does not manage school passwords.</p>
+<div class="report-actions">""" + link("Staff and roles", "/school-admin/staff") + link("Sign-in help", "/forgot-password") + "</div></section>"
+    return profile + details
+
+
+def audit(store, params, answer):
+    picked = params.get("category", "")
+    category = picked if picked in AUDIT_CATEGORIES else ""
+    try:
+        page = integer(params.get("page", "1"), "page")
+    except InputError:
+        page = 1
+    rows, page, last, total = store.audit_page(category, page)
+    filters = '<form method="get" action="/school-admin/audit" class="module-form">' + field(
+        "Area", "category", options=(("", "All areas"), *[(label,label) for label in AUDIT_CATEGORIES]), selected=category
+    ) + '<button type="submit" class="button subtle">Apply filter</button></form>'
+    output = table("Recorded changes", ("Time (GMT)", "Area", "Change", "Record"), [
+        (e(row["created_at"]), badge(row["category"]), e(row["event"]), e(row["record_ref"])) for row in rows
+    ], "No activity matches this view. New changes appear here once saved.")
+    def page_link(label, number):
+        return link(label, "/school-admin/audit?" + urlencode({"category":category,"page":number}))
+    paging = '<nav class="report-actions" aria-label="Audit log pages">'
+    if page > 1:
+        paging += page_link("Previous", page - 1)
+    paging += f'<span>Page {page} of {last} · {total} events</span>'
+    if page < last:
+        paging += page_link("Next", page + 1)
+    return '<section class="module-card"><h2>Filter activity</h2>' + filters + '</section>' + output + paging + "</nav>"
+
+
+RENDERERS = dict(settings=settings, audit=audit, admissions=admissions, reports=reports, **{"id-cards": ids}, billing=billing,
                  messages=messages, lessons=lessons, timetable=timetable, staff=staff, jarvis=jarvis, website=website)
 
 

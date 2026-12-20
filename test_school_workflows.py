@@ -124,6 +124,37 @@ class LocalWorkflows(unittest.TestCase):
         self.assertIn("QA Learner", body)
         self.assertIn("25.75", body)
 
+    def test_settings_and_audit_log(self):
+        self.request("/school-admin/settings", status=303)
+        self.request("/school-admin/audit", status=303)
+        family = self.portal("family@nexbridge.example")
+        self.request("/school-admin/audit", cookie=family, status=303)
+        admin = self.admin()
+        _, history = self.request("/school-admin/audit", cookie=admin)
+        self.assertIn("No activity matches", history)
+        change = dict(action="settings", display_name="QA Academy", overview_term="Term 1")
+        self.save("settings", admin, **change)
+        self.save("settings", admin, **change)
+        _, dashboard = self.request("/api/admin/dashboard", cookie=admin)
+        self.assertEqual(json.loads(dashboard)["settings"], {"display_name":"QA Academy", "overview_term":"Term 1"})
+        self.request("/school-admin/settings", cookie=admin, form=dict(change, overview_term="Invalid"), status=400)
+        self.request("/api/admin/attendance", cookie=admin,
+                     data={"day":self.day,"student_id":32,"status":"late"})
+        owing = next(s["id"] for s in self.store.snapshot(None)["students"] if s["term_fee"] - s["paid"] >= 1000)
+        receipt = {"student_id":owing,"day":self.day,"method":"Cash","amount":"10.00","reference":str(uuid4())}
+        self.request("/api/admin/payments", cookie=admin, data=receipt)
+        self.request("/api/admin/payments", cookie=admin, data=receipt)
+        _, audit = self.request("/school-admin/audit", cookie=admin)
+        self.assertIn("Register entry", audit)
+        self.assertEqual(audit.count("Workspace settings updated"), 1)
+        self.assertEqual(audit.count("Payment created"), 1)
+        self.assertNotIn("QA Academy", audit)
+        _, filtered = self.request("/school-admin/audit?category=Finance", cookie=admin)
+        self.assertIn("Payment created", filtered)
+        self.assertNotIn("Workspace settings updated", filtered)
+        self.request("/school-admin/audit", cookie=admin, form={"action":"delete"}, status=400)
+        self.assertEqual(len(self.store.audit_page("", 1)[0]), 3)
+
     def test_scores_reports_and_family_scope(self):
         admin, family = self.admin(), self.portal("family@nexbridge.example")
         self.save("reports", admin, action="score", student_id=33, term="Term 2", subject="Mathematics", class_score=49, exam_score=47)

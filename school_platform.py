@@ -36,6 +36,45 @@ def clock(value):
     return value
 
 
+# Fixed server-side labels and record references only; no form values in audit messages.
+AUDIT_RULES = (
+    ("students", "Learners", "Learner", "id", "name class_name guardian term_fee"),
+    ("applications", "Admissions", "Application", "id", "status student_id"),
+    ("attendance", "Attendance", "Register entry", "student_id", "status"),
+    ("payments", "Finance", "Payment", "id", ""),
+    ("bills", "Finance", "Class bill", "id", ""),
+    ("scores", "Academics", "Assessment score", "student_id", "class_score exam_score"),
+    ("reports", "Academics", "Term report", "student_id", "teacher_note head_note published"),
+    ("lessons", "Academics", "Lesson plan", "id", "topic body status"),
+    ("timetable", "Academics", "Timetable entry", "id", "class_name weekday begins ends subject"),
+    ("staff", "Staff", "Staff record", "id", "name email role class_name subject"),
+    ("notices", "Communication", "Announcement", "id", "title body class_name"),
+    ("workspace_settings", "Settings", "Workspace settings", "id", "display_name overview_term"),
+)
+AUDIT_CATEGORIES = tuple(dict.fromkeys(row[1] for row in AUDIT_RULES))
+
+
+def install_audit_triggers(db):
+    for table, category, label, identifier, fields in AUDIT_RULES:
+        events = [("INSERT", "created", "NEW"), ("DELETE", "removed", "OLD")]
+        if fields:
+            events.append(("UPDATE", "updated", "NEW"))
+        for operation, verb, record in events:
+            if table == "workspace_settings" and operation != "UPDATE":
+                continue
+            condition = " WHEN " + " OR ".join(
+                f"OLD.{field} IS NOT NEW.{field}" for field in fields.split()
+            ) if operation == "UPDATE" else ""
+            reference = f"'Learner #' || {record}.{identifier}" if identifier == "student_id" else (
+                "'School Admin'" if table == "workspace_settings" else f"'#' || {record}.{identifier}"
+            )
+            db.execute(f"""CREATE TRIGGER IF NOT EXISTS audit_{table}_{operation.lower()}
+                AFTER {operation} ON {table}{condition} BEGIN
+                INSERT INTO audit_log(category,event,record_ref)
+                VALUES ('{category}','{label} {verb}',{reference});
+                END""")
+
+
 class SchoolPlatform(SchoolStore):
     def __init__(self, path):
         super().__init__(path)
@@ -100,12 +139,23 @@ class SchoolPlatform(SchoolStore):
                         id INTEGER PRIMARY KEY, reference TEXT NOT NULL UNIQUE, channel TEXT NOT NULL,
                         recipient TEXT NOT NULL, subject TEXT NOT NULL, state TEXT NOT NULL, submitted_on TEXT NOT NULL
                     );
+                    CREATE TABLE IF NOT EXISTS workspace_settings (
+                        id INTEGER PRIMARY KEY CHECK(id=1), display_name TEXT NOT NULL, overview_term TEXT NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS audit_log (
+                        id INTEGER PRIMARY KEY, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S','now')),
+                        category TEXT NOT NULL, event TEXT NOT NULL, record_ref TEXT NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS audit_log_category ON audit_log(category,id);
                     CREATE TABLE IF NOT EXISTS platform_meta (name TEXT PRIMARY KEY);
                 """)
                 with db:
                     db.execute("BEGIN IMMEDIATE")
                     if db.execute("INSERT OR IGNORE INTO platform_meta VALUES ('seed-v1')").rowcount:
                         self.seed_modules(db)
+                    db.execute("INSERT OR IGNORE INTO workspace_settings VALUES (1, ?, ?)",
+                               ("Sunbird Ridge Academy", "Term 2"))
+                    install_audit_triggers(db)
             self.modules_initialised = True
 
     def seed_modules(self, db):
@@ -151,6 +201,33 @@ class SchoolPlatform(SchoolStore):
         self.initialise()
         with closing(self.connection()) as db:
             return [dict(row) for row in db.execute(query, params)]
+
+    def workspace_settings(self):
+        return self.rows("SELECT display_name,overview_term FROM workspace_settings WHERE id=1")[0]
+
+    def save_workspace_settings(self, payload):
+        values = (
+            required_text(payload.get("display_name"), "a school display name", 75),
+            pick(payload.get("overview_term"), TERMS, "overview term"),
+        )
+        self.initialise()
+        with closing(self.connection()) as db, db:
+            db.execute("UPDATE workspace_settings SET display_name=?,overview_term=? WHERE id=1", values)
+
+    def audit_page(self, category, page, page_size=25):
+        self.initialise()
+        where = " WHERE category=?" if category else ""
+        filters = (category,) if category else ()
+        with closing(self.connection()) as db, db:
+            db.execute("BEGIN")
+            total = db.execute("SELECT COUNT(*) FROM audit_log" + where, filters).fetchone()[0]
+            last = max(1, (total + page_size - 1) // page_size)
+            page = min(page, last)
+            entries = [dict(row) for row in db.execute(
+                "SELECT id,created_at,category,event,record_ref FROM audit_log" + where +
+                " ORDER BY id DESC LIMIT ? OFFSET ?", (*filters, page_size, (page - 1) * page_size)
+            )]
+        return entries, page, last, total
 
     def learners(self, class_name=None):
         if class_name:
