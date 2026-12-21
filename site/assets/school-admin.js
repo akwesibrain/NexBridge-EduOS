@@ -59,8 +59,6 @@ function renderView() {
     if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  const activeGroup = schoolNav.querySelector('[aria-current="page"]')?.closest(".school-group");
-  if (activeGroup && (!document.body.classList.contains("nav-compact") || matchMedia("(max-width: 780px)").matches)) activeGroup.open = true;
   syncSchoolNav();
   if (view !== motionView && view === "overview" && $("#attendance-chart").childElementCount) startChartMotion();
   motionView = view;
@@ -135,11 +133,7 @@ function renderOverview() {
   const prefs = dashboard.settings;
   $("#overview-date").textContent = [prefs?.display_name || "Sunbird Ridge Academy", prefs?.overview_term,
     longDay.format(timestamp(day))].filter(Boolean).join(" · ");
-  $("#register-day").textContent = longDay.format(timestamp(day));
   renderSchoolWeek(day, dashboard.today);
-  $("#register-summary").textContent = marked
-    ? `${checkedIn} of ${students.length} learners checked in.`
-    : "The register is ready to mark.";
   $("#metric-learners").textContent = String(students.length);
   $("#metric-classes").textContent = `Across ${new Set(students.map((student) => student.class_name)).size} class groups`;
   $("#metric-attendance").textContent = marked ? `${Math.round(checkedIn * 100 / marked)}%` : "—";
@@ -179,7 +173,7 @@ function renderLearners() {
   }
   $("#learner-clear").hidden = !(query || chosenClass || fees);
   $("#learner-rows").innerHTML = matches.map((learner) => `
-    <tr><th scope="row">${learnerCell(learner)}</th><td>${escapeHTML(learner.class_name)}</td>
+    <tr><th scope="row"><a class="learner-profile-link" href="/school-admin/learner?id=${learner.id}">${learnerCell(learner)}</a></th><td>${escapeHTML(learner.class_name)}</td>
     <td>${escapeHTML(learner.guardian)}</td><td>${amount(balance(learner))}</td></tr>`).join("") ||
     emptyRow(4, "No learners match these filters.");
   $("#learner-count").textContent = `Showing ${matches.length} of ${dashboard.students.length} learners`;
@@ -319,8 +313,18 @@ function renderFollowups(students, owing) {
   progress.setAttribute("aria-valuetext", progress.value + " of " + students.length + " learner records marked");
   $("#followups-attendance").textContent = total ? total + " unmarked across " + pending.size + (pending.size === 1 ? " class" : " classes") : "All learner attendance marked";
   $("#followups-fees").textContent = owing.length ? owing.length + (owing.length === 1 ? " learner has an open balance" : " learners have open balances") : "No outstanding learner fees";
-  $("#bell-dot").hidden = !total && !owing.length;
-  $("#followups-summary").textContent = total || owing.length ? "Review attendance and fee follow-ups for the selected date." : "No attendance or fee follow-ups right now.";
+  const queue = dashboard.office_queue || {};
+  const queueItems = [
+    ["#queue-admissions", queue.admissions, "application waiting", "applications waiting"],
+    ["#queue-results", queue.results, "result sheet not published", "result sheets not published"],
+    ["#queue-payments", queue.checkouts, "checkout awaiting verification", "checkouts awaiting verification"],
+  ];
+  for (const [selector, count, singular, plural] of queueItems) {
+    $(selector).textContent = Number.isInteger(count) ? (count === 0 ? "Nothing pending" : count + " " + (count === 1 ? singular : plural)) : "Status unavailable";
+  }
+  const hasOpenWork = total || owing.length || queueItems.some(([, count]) => count > 0);
+  $("#bell-dot").hidden = !hasOpenWork;
+  $("#followups-summary").textContent = hasOpenWork ? "Review the school office work queue." : "No open items in the school office queue.";
   const controls = [...pending.entries()].slice(0, 4).map(([name, count]) => {
     const button = document.createElement("button");
     button.type = "button";

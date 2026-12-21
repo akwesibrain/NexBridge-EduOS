@@ -1,7 +1,7 @@
 const jarvisExamples = [
-  ["Attendance", "Check today’s register", "In this sample class, 28 of 30 learners are present. Two absences are awaiting confirmation."],
-  ["Fees", "Review outstanding balances", "Three accounts have a balance due. The example includes GHS 450 to follow up this week."],
-  ["Lesson plans", "Draft a fractions lesson", "Start with paper halves and quarters, practise matching equivalent fractions, then close with a short exit question."],
+  ["Attendance", "Review this morning’s register", "The sample register shows 26 of 28 present. Two learner absences are awaiting confirmation."],
+  ["Fees", "Check unpaid fees", "Two learner accounts have a balance due. Follow up on GHS 810 in outstanding fees."],
+  ["Lesson plans", "Plan a lesson on perimeter", "Trace the outline of a classroom object, add the side lengths together, then ask learners to compare two shapes with the same perimeter."],
 ];
 
 class JarvisPreview extends HTMLElement {
@@ -21,8 +21,8 @@ class JarvisPreview extends HTMLElement {
         <strong>Jarvis</strong>
         <div class="examples" role="group" aria-label="Example tasks"></div>
         <div class="response" aria-live="polite">
-          <b>Try an example</b>
-          <p>Choose a task to see a sample response.</p>
+          <b>Explore an example</b>
+          <p>Pick a school task to preview how Jarvis responds.</p>
         </div>
       </section>`;
 

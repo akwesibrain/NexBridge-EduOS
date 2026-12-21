@@ -12,11 +12,7 @@ function syncSchoolNav() {
   cancelAnimationFrame(markerFrame);
   markerFrame = requestAnimationFrame(() => {
     const link = schoolNav.querySelector('[aria-current="page"]');
-    const group = link?.closest(".school-group");
-    for (const summary of schoolNav.querySelectorAll(".school-group summary")) {
-      summary.dataset.current = String(summary.parentElement === group);
-    }
-    const target = group?.querySelector("summary") || link;
+    const target = link;
     if (!target || !target.offsetHeight) { navMarker.hidden = true; return; }
     navMarker.style.setProperty("--nav-marker-y", (target.getBoundingClientRect().top - schoolNav.getBoundingClientRect().top) + "px");
     navMarker.style.setProperty("--nav-marker-h", target.offsetHeight + "px");
@@ -33,29 +29,19 @@ for (const link of schoolNav.querySelectorAll("a")) {
 // Presentation only: the existing dashboard API and write paths remain unchanged.
 const collapseSidebar = $("#collapse-sidebar");
 const followupsButton = $("#followups-bell");
-for (const summary of schoolNav.querySelectorAll(".school-group summary")) {
-  summary.addEventListener("click", () => {
-    if (document.body.classList.contains("nav-compact") && matchMedia("(min-width: 781px)").matches) {
-      setCompactNav(false);
-      try { localStorage.setItem("eduos-v18-nav-compact", "no"); } catch {}
-    }
-  });
-}
-for (const group of schoolNav.querySelectorAll(".school-group")) group.addEventListener("toggle", syncSchoolNav);
-
 const followupsPanel = $("#followups-panel");
 function setCompactNav(compact) {
   document.body.classList.toggle("nav-compact", compact);
-  if (compact) for (const group of schoolNav.querySelectorAll(".school-group[open]")) group.open = false;
   collapseSidebar.setAttribute("aria-expanded", String(!compact));
   collapseSidebar.setAttribute("aria-label", compact ? "Expand sidebar" : "Collapse sidebar");
   collapseSidebar.title = collapseSidebar.getAttribute("aria-label");
+  syncSchoolNav();
 }
-try { setCompactNav(localStorage.getItem("eduos-v18-nav-compact") !== "no"); } catch { setCompactNav(true); }
+try { setCompactNav(localStorage.getItem("eduos-v18-flat-compact") === "yes"); } catch { setCompactNav(false); }
 collapseSidebar.addEventListener("click", () => {
   const compact = !document.body.classList.contains("nav-compact");
   setCompactNav(compact);
-  try { localStorage.setItem("eduos-v18-nav-compact", compact ? "yes" : "no"); } catch {}
+  try { localStorage.setItem("eduos-v18-flat-compact", compact ? "yes" : "no"); } catch {}
 });
 function setFollowups(open, pointer = false) {
   followupsPanel.classList.toggle("is-pointer-open", open && pointer);
@@ -80,9 +66,9 @@ if (palette?.showModal) {
   const entries = [...schoolNav.querySelectorAll("a")].map((link) => ({
     label: link.textContent.trim(),
     href: link.getAttribute("href"),
-    group: link.closest(".school-group")?.querySelector("summary span")?.textContent || "Workspace",
+    group: link.dataset.group || "Workspace",
   }));
-  entries.push({label:"Class billing", href:"/school-admin/billing", group:"Finance"});
+  entries.push({label:"Class billing", href:"/school-admin/billing", group:"Finance"}, {label:"Reconciliation", href:"/school-admin/reconciliation", group:"Finance"});
   function updateActions() {
     const words = input.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     const found = entries.filter((entry) => words.every((word) => (entry.label + " " + entry.group).toLocaleLowerCase().includes(word)));
@@ -143,8 +129,6 @@ if (palette?.showModal) {
   });
 }
 
-const active = schoolNav.querySelector('[aria-current="page"]')?.closest(".school-group");
-if (active && (!document.body.classList.contains("nav-compact") || matchMedia("(max-width: 780px)").matches)) active.open = true;
 syncSchoolNav();
 window.eduosSchoolShell = { syncNav: syncSchoolNav };
 

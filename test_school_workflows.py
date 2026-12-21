@@ -81,6 +81,12 @@ class LocalWorkflows(unittest.TestCase):
         admin = self.admin()
         _, dashboard = self.request("/workspace", cookie=admin)
         self.assertNotIn("All tools directory", dashboard)
+        sidebar = dashboard.split('<nav id="school-nav"', 1)[1].split("</nav>", 1)[0]
+        self.assertNotIn("<details", sidebar)
+        self.assertEqual(sidebar.count("<a href="), 12)
+        for path in ('#learners', '/school-admin/admissions', '#attendance', '#fees',
+                     '/school-admin/settings', '/school-admin/audit'):
+            self.assertIn(f'href="{path}"', sidebar)
         self.assertNotIn("/school-admin/website", dashboard)
         self.assertIn('aria-label="Finance views"', dashboard)
         self.assertIn('href="/school-admin/billing">Class billing', dashboard)
@@ -95,7 +101,7 @@ class LocalWorkflows(unittest.TestCase):
             with self.subTest(module=module):
                 _, page = self.request("/school-admin/" + module, cookie=admin)
                 self.assertIn('id="school-nav"', page)
-                self.assertIn('class="eduos-v18 nav-compact school-feature"', page)
+                self.assertIn('class="eduos-v18 school-feature"', page)
                 self.assertNotIn('target="_blank"', page)
         for route in ("/portal-login", "/offline-tools.html"):
             _, page = self.request(route, cookie=admin)
@@ -187,7 +193,7 @@ class LocalWorkflows(unittest.TestCase):
         self.request("/api/school/offline", cookie=teacher, data=draft)
         self.assertEqual(len(self.store.rows("SELECT id FROM lessons WHERE topic='QA offline'")), 1)
 
-    def test_lessons_notices_jarvis_and_website(self):
+    def test_lessons_notices_and_website(self):
         admin = self.admin()
         self.save("lessons", admin, action="lesson", class_name="Basic 5 Blue", subject="Science", week=2, topic="QA lesson", body="Classroom exercise.", submit="yes")
         row = self.store.rows("SELECT id,status FROM lessons WHERE topic='QA lesson'")[0]
@@ -197,14 +203,54 @@ class LocalWorkflows(unittest.TestCase):
         self.save("messages", admin, action="notice", title="QA family notice", body="For everyone.", class_name="")
         _, portal = self.request("/portal", cookie=self.portal("family@nexbridge.example"))
         self.assertIn("QA family notice", portal)
-        _, answer = self.request("/school-admin/jarvis", cookie=admin, form={"action":"ask","question":"What fees are outstanding?"})
-        self.assertIn("outstanding balance", answer)
+        self.request("/school-admin/jarvis", cookie=admin, status=404)
         website = dict(action="site", headline="QA school site", intro="QA welcome", announcement="QA event", email="school@example.test", phone="0200000000")
         self.save("website", admin, **website, publish="no")
         self.request("/school", status=404)
         self.save("website", admin, **website, publish="yes")
         _, site = self.request("/school")
         self.assertIn("QA school site", site)
+
+    def test_school_office_queue_and_learner_profile(self):
+        admin, family = self.admin(), self.portal("family@nexbridge.example")
+
+        def counts():
+            _, body = self.request("/api/admin/dashboard", cookie=admin)
+            return json.loads(body)["office_queue"]
+
+        before = counts()
+        self.request("/school-admin/learner?id=33", cookie=family, status=303)
+        self.request("/school-admin/reconciliation", cookie=family, status=303)
+        self.request("/school-admin/result-review", cookie=family, status=303)
+        self.request("/school-admin/learner?id=999999", cookie=admin, status=404)
+        self.request("/school-admin/learner?id=invalid", cookie=admin, status=404)
+        self.save("admissions", admin, action="create", name="Queue Learner", guardian="Queue Guardian", class_name="Basic 5 Blue", email="queue@example.test")
+        self.assertEqual(counts()["admissions"],before["admissions"]+1)
+        _, intake = self.request("/school-admin/admissions?view=pending",cookie=admin)
+        self.assertIn("Queue Learner",intake)
+        self.save("reports", admin, action="score", student_id=33, term="Term 1", subject="Mathematics", class_score=42, exam_score=44)
+        self.assertEqual(counts()["results"],before["results"]+1)
+        _, review = self.request("/school-admin/result-review",cookie=admin)
+        self.assertIn("student=33&amp;term=Term+1",review)
+        self.save("reports", admin, action="report", student_id=33, term="Term 1", teacher_note="QA", head_note="QA", publish="yes")
+        self.assertEqual(counts()["results"],before["results"])
+        _, profile = self.request("/school-admin/learner?id=33",cookie=admin)
+        for heading in ("Learner record","Recent attendance","Recent payments","Results"):
+            self.assertIn(heading,profile)
+        owing = next(r["id"] for r in self.store.snapshot(None)["students"] if r["term_fee"]-r["paid"] >= 1000)
+        ref, amount = self.store.reserve_checkout(owing,"test-checkout@example.test","10.00")
+        self.assertEqual(counts()["checkouts"],before["checkouts"]+1)
+        _, pending = self.request("/school-admin/reconciliation",cookie=admin)
+        self.assertIn(ref,pending)
+        self.assertIn("Awaiting verification",pending)
+        self.assertNotIn("test-checkout@example.test",pending)
+        self.store.confirm_checkout(ref,amount)
+        self.store.confirm_checkout(ref,amount)
+        self.assertEqual(counts()["checkouts"],before["checkouts"])
+        _, verified = self.request("/school-admin/reconciliation",cookie=admin)
+        self.assertIn("Confirmed",verified)
+        self.assertIn("View receipt",verified)
+        self.assertEqual(len(self.store.rows("SELECT id FROM payments WHERE reference=?",(ref,))),1)
 
     def test_provider_unavailable_no_side_effects(self):
         admin, family = self.admin(), self.portal("family@nexbridge.example")

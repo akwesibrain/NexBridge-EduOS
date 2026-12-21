@@ -110,6 +110,7 @@ class Local(SchoolRoutes, SimpleHTTPRequestHandler):
                 day = parse_qs(query, max_num_fields=4).get("day", [None])[-1]
                 data = school_store.snapshot(day)
                 data["settings"] = school_store.workspace_settings()
+                data["office_queue"] = school_store.office_queue()
                 self.send_json(HTTPStatus.OK, data)
                 return
             if not self.correct_local_origin():

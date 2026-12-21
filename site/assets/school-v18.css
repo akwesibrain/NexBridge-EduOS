@@ -144,51 +144,34 @@
 @keyframes eduos-bell-pop{from{opacity:0;transform:translateY(-3px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes v18-bars{from{transform:scaleY(.12);opacity:.55}to{transform:scaleY(1);opacity:1}}
 
-/* Grouped tools: a single open section, never an inner scroll container. */
-.eduos-v18 .grouped-tools{overflow:visible}
-.eduos-v18 .school-group{min-width:0;position:static}
-.eduos-v18 .school-group summary{position:relative;z-index:1;display:flex;align-items:center;gap:9px;min-height:33px;padding:6px 9px;border-radius:10px;cursor:pointer;color:#eee7f6;font-size:13px;font-weight:650;list-style:none}
-.eduos-v18 .school-group summary::-webkit-details-marker{display:none}
-.eduos-v18 .school-group summary:hover,.eduos-v18 .school-group[open]>summary{background:#ffffff17}
-.eduos-v18 .school-group summary[data-current=true]{color:#271842;background:#eadfff}
-.eduos-v18 .grouped-tools.has-marker summary[data-current=true]{background:transparent}
-.eduos-v18 .school-group .group-chevron{width:14px;height:14px;margin-left:auto}
-.eduos-v18 .school-group[open] .group-chevron{transform:rotate(180deg)}
-.eduos-v18 .nav-sub{display:grid;gap:1px;border-left:1px solid #665976;margin:0 0 2px 14px;padding:3px 0 3px 4px}
-.eduos-v18 .nav-sub a{font-size:11.5px;line-height:1.24;min-height:26px;padding:5px 6px;white-space:normal}
-.eduos-v18 .grouped-tools.has-marker .nav-sub a[aria-current=page]{background:#eadfff;color:#271842;font-weight:750}
+/* Every feature is a direct link; the sidebar never scrolls independently. */
+.eduos-v18 .flat-tools{overflow:visible;gap:2px}
+.eduos-v18 .flat-tools a{min-height:29px;padding:4px 8px;font-size:12px;gap:8px}
+.eduos-v18 .flat-tools svg{width:16px;height:16px;flex:none}
+.eduos-v18 .flat-tools a[aria-current=page]{color:#271842}
 @media(min-width:781px){
- .eduos-v18.nav-compact .school-group summary{justify-content:center;padding-inline:0;border-radius:50%;min-height:34px}
- .eduos-v18.nav-compact .school-group summary span,.eduos-v18.nav-compact .group-chevron,.eduos-v18.nav-compact .nav-sub{display:none}
+ .eduos-v18.nav-compact .flat-tools a{min-height:29px;padding-inline:0}
 }
-@media(min-width:781px) and (max-height:565px){
- .eduos-v18 .school-group summary{min-height:27px;padding-block:4px;font-size:12px}
- .eduos-v18.nav-compact .school-group summary{min-height:29px}
- .eduos-v18 .nav-sub a{min-height:21px;padding-block:3px}
- .eduos-v18 .sidebar{position:static}
+@media(min-width:781px) and (max-height:700px){
+ .eduos-v18 .sidebar{position:static;gap:7px}
+ .eduos-v18 .flat-tools{gap:1px}
+ .eduos-v18 .flat-tools a,.eduos-v18.nav-compact .flat-tools a{min-height:25px;padding-block:2px}
+}
+@media(min-width:781px) and (max-height:540px){
+ .eduos-v18 .school-identity{display:none}
+ .eduos-v18 .sidebar{padding-block:7px;gap:5px}
+ .eduos-v18 .sidebar-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px}
+ .eduos-v18 .sidebar-bottom .admin-profile{margin:0;padding:0}
+ .eduos-v18 .sidebar-bottom .sign-out{margin:0;padding:4px;font-size:11px}
+ .eduos-v18 .sidebar-bottom .collapse-nav{width:27px;height:27px}
 }
 @media(max-width:780px){
- .eduos-v18 .grouped-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
- .eduos-v18 .school-group summary{font-size:11px;gap:4px;min-height:29px;padding:3px 4px}
- .eduos-v18 .school-group summary>svg{width:14px;height:14px}
- .eduos-v18 .school-group[open]{grid-column:1/-1}
- .eduos-v18 .nav-sub{grid-template-columns:repeat(2,minmax(0,1fr));margin:1px 0 4px 6px;gap:2px}
- .eduos-v18 .nav-sub a{padding:4px 6px}
- .eduos-v18 .grouped-tools.has-marker summary[data-current=true]{background:#eadfff}
+ .eduos-v18 .flat-tools{gap:3px}
+ .eduos-v18 .flat-tools a{justify-content:flex-start;min-height:36px;padding:4px 6px;font-size:11px;gap:5px}
+ .eduos-v18 .flat-tools svg{display:block;width:14px;height:14px}
 }
-@media(max-width:420px){.eduos-v18 .grouped-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
-
-/* Short windows use a side panel to keep all group headings in view. */
-@media(min-width:781px) and (max-height:620px){
- .eduos-v18 .sidebar{z-index:6}
- .eduos-v18 .school-group{position:relative}
- .eduos-v18 .school-group[open]{z-index:3}
- .eduos-v18 .nav-sub{position:absolute;top:0;left:calc(100% + 6px);width:176px;margin:0;padding:5px;border:1px solid #665878;border-radius:10px;background:#2b233b;box-shadow:0 10px 25px #15102044}
- .eduos-v18 .school-group:nth-last-child(-n+3) .nav-sub{top:auto;bottom:0}
- .eduos-v18 .nav-sub a{min-height:29px;padding:6px 7px}
- .eduos-v18 .admin-nav .nav-directory{padding-block:5px;font-size:12px}
- .eduos-v18 .sidebar .admin-brand img{width:30px;height:30px}
- .eduos-v18 .sidebar .sign-out{padding-block:5px}
+@media(max-width:390px){
+ .eduos-v18 .flat-tools a{min-height:39px}
 }
 
 /* Shared feature screens use the dashboard palette and component geometry. */
@@ -233,3 +216,17 @@
 .eduos-v18 .chart-column .chart-bar{background:linear-gradient(#cdb8f3,#a589d4)}
 .eduos-v18 .chart-column[aria-pressed=true] .chart-bar{background:linear-gradient(#9874d9,#6245a4)}
 .eduos-v18 .chart-column[aria-pressed=true] .chart-label{color:var(--blue);font-weight:750}
+
+/* Put priority work above charts on phones. */
+.eduos-v18 .work-queue{order:-1}
+.eduos-v18 .learner-profile-link{display:inline-flex;border-radius:6px}
+.eduos-v18 .learner-profile-link:hover b{text-decoration:underline}
+.eduos-v18 .learner-profile-link:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media(max-width:780px){
+ .eduos-v18 .overview-grid>.overview-stack{display:contents}
+ .eduos-v18 .overview-grid .v18-hero{order:0}
+ .eduos-v18 .overview-grid .metrics{order:1}
+ .eduos-v18 .overview-grid .work-queue{order:2}
+ .eduos-v18 .overview-grid .v18-duo{order:3}
+ .eduos-v18 .overview-grid .v18-calendar{order:4}
+}

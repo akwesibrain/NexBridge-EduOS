@@ -229,6 +229,23 @@ class SchoolPlatform(SchoolStore):
             )]
         return entries, page, last, total
 
+    def unpublished_results(self):
+        return self.rows("""SELECT s.id,s.name,s.class_name,g.term,COUNT(*) AS subjects
+            FROM scores g JOIN students s ON s.id=g.student_id
+            LEFT JOIN reports r ON r.student_id=g.student_id AND r.term=g.term
+            WHERE COALESCE(r.published,0)=0 GROUP BY s.id,g.term
+            ORDER BY s.class_name,s.name,g.term LIMIT 100""")
+
+    def office_queue(self):
+        return self.rows("""SELECT
+            (SELECT COUNT(*) FROM applications WHERE status IN ('Enquiry','Review')) AS admissions,
+            (SELECT COUNT(*) FROM (
+                SELECT g.student_id,g.term FROM scores g
+                LEFT JOIN reports r ON r.student_id=g.student_id AND r.term=g.term
+                WHERE COALESCE(r.published,0)=0 GROUP BY g.student_id,g.term
+            )) AS results,
+            (SELECT COUNT(*) FROM checkouts WHERE state='pending') AS checkouts""")[0]
+
     def learners(self, class_name=None):
         if class_name:
             return self.rows("SELECT id,name,class_name FROM students WHERE class_name=? ORDER BY name", (class_name,))
@@ -452,33 +469,3 @@ class SchoolPlatform(SchoolStore):
                 """, (ref, channel, recipient, subject, state, date.today().isoformat())).rowcount)
             db.execute("UPDATE deliveries SET state=? WHERE reference=?", (state, ref))
             return True
-
-
-def answer_jarvis(store, question):
-    value = required_text(question, "a question", 250)
-    normal = value.casefold()
-    if "lesson" in normal or "plan" in normal:
-        topic = value.partition(":")[2].strip() or "perimeter"
-        return (
-            f"NaCCA-style draft for {topic}. Learning goal: explain the concept using an example. "
-            f"Starter: ask learners where they encounter {topic} in daily life. "
-            "Activity: model one example, then let pairs solve and explain a new one. "
-            "Assessment: ask each learner to write one new example and explain their reasoning."
-        )
-    snapshot = store.snapshot()
-    if any(word in normal for word in ("fee", "balance", "paid")):
-        owing = [(row["name"], max(0, row["term_fee"] - row["paid"])) for row in snapshot["students"]]
-        owing = [(name, value) for name, value in owing if value]
-        total = sum(value for _, value in owing)
-        top = ", ".join(f"{name} (GH₵{value / 100:,.2f})" for name, value in sorted(owing, key=lambda pair: -pair[1])[:5])
-        return f"{len(owing)} learner accounts have an outstanding balance of GH₵{total / 100:,.2f} in total." + (f" Largest balances: {top}." if top else "")
-    if any(word in normal for word in ("attend", "present", "absent", "register")):
-        present = sum(row["status"] in {"present", "late"} for row in snapshot["students"])
-        absent = sum(row["status"] == "absent" for row in snapshot["students"])
-        return f"On {snapshot['day']}, {present} learners checked in and {absent} were marked absent."
-    if any(word in normal for word in ("result", "score", "grade", "term", "learning")):
-        terms = store.rows("SELECT term,COUNT(*) AS count,AVG(class_score+exam_score) AS mean FROM scores GROUP BY term ORDER BY term")
-        if not terms:
-            return "There are no recorded assessment scores to compare yet."
-        return "Recorded results: " + "; ".join(f"{row['term']} averaged {row['mean']:.1f}% across {row['count']} subject scores" for row in terms) + "."
-    return "Try asking about attendance, outstanding fees, term results or a lesson plan. For a lesson draft, enter a topic after a colon."

@@ -18,7 +18,6 @@ MODULES = {
     "lessons": ("Lesson planning", "Draft lesson notes and manage the review process."),
     "timetable": ("Timetable", "Publish a weekly class schedule."),
     "staff": ("Staff and roles", "Maintain staff assignments and the demo teacher’s access."),
-    "jarvis": ("Jarvis", "Ask about the school’s records or outline a lesson."),
     "settings": ("Settings", "Manage this school workspace and its overview."),
     "audit": ("Audit logs", "Review recorded changes to school data. Events begin when logging is enabled."),
     "website": ("School website", "Edit and publish the public school profile."),
@@ -65,7 +64,12 @@ def school_workspace(title, content, active, *, extra_head=""):
         "billing": "/workspace#fees",
         "fees": "/workspace#fees",
         "portal": "/portal-login",
-        "offline": "/offline-tools.html",
+        "offline": "/workspace#attendance",
+        "learner": "/workspace#learners",
+        "id-cards": "/workspace#learners",
+        "lessons": "/school-admin/timetable",
+        "result-review": "/school-admin/reports",
+        "reconciliation": "/workspace#fees",
     }.get(active, "/school-admin/" + active)
     frame = frame.replace(f'<a href="{active_url}"', f'<a aria-current="page" href="{active_url}"', 1)
     frame = frame.replace('id="current-view">Overview', f'id="current-view">{e(title)}')
@@ -79,9 +83,9 @@ def school_workspace(title, content, active, *, extra_head=""):
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>{e(title)} | NexBridge EduOs School Admin</title><link rel="icon" href="/favicon/favicon-32x32.png?v=4">
 <link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/assets/school-admin.css?v=finance1">
-<link rel="stylesheet" href="/assets/school-modules.css"><link rel="stylesheet" href="/assets/school-v18.css?v=shared1">
-<script src="/assets/school-shell.js?v=shared1" defer></script><script src="/assets/school-modules.js?v=shared1" defer></script>
-{extra_head}</head><body class="eduos-v18 nav-compact school-feature">{frame}
+<link rel="stylesheet" href="/assets/school-modules.css"><link rel="stylesheet" href="/assets/school-v18.css?v=office1">
+<script src="/assets/school-shell.js?v=office1" defer></script><script src="/assets/school-modules.js?v=shared1" defer></script>
+{extra_head}</head><body class="eduos-v18 school-feature">{frame}
 <div class="feature-content">{content}</div></div></main></div></body></html>"""
 
 
@@ -150,12 +154,88 @@ def render_module(store, key, params, message="", error=False, answer=""):
     content = RENDERERS[key](store, params, answer)
     if key == "billing":
         title = "Finance"
-        content = """<nav class="finance-tabs" aria-label="Finance views"><a href="/workspace#fees">Fees &amp; receipts</a><a href="/school-admin/billing" aria-current="page">Class billing</a></nav>""" + content
+        content = finance_tabs("billing") + content
+    if key == "reports":
+        content = '<div class="report-actions">' + link("Review unpublished results","/school-admin/result-review") + "</div>" + content
+    if key == "timetable":
+        content = '<div class="report-actions">' + link("Lesson planning","/school-admin/lessons") + "</div>" + content
     return nav_page(title, intro, content, key, message, error)
 
 
+
+def finance_tabs(active):
+    options = (("fees","/workspace#fees","Fees & receipts"),("billing","/school-admin/billing","Class billing"),
+               ("reconciliation","/school-admin/reconciliation","Reconciliation"))
+    return '<nav class="finance-tabs" aria-label="Finance views">' + "".join(
+        f'<a href="{href}"' + (' aria-current="page"' if key == active else '') + f'>{e(label)}</a>'
+        for key,href,label in options) + "</nav>"
+
+
+def learner_profile(store, raw_id):
+    try:
+        learner_id = integer(raw_id, "learner ID")
+    except InputError:
+        return None
+    rows = store.rows("""SELECT s.name,s.class_name,s.guardian,s.term_fee,
+        COALESCE((SELECT SUM(amount) FROM payments WHERE student_id=s.id),0) AS paid
+        FROM students s WHERE id=?""", (learner_id,))
+    if not rows:
+        return None
+    learner = rows[0]
+    due = max(0,learner["term_fee"]-learner["paid"])
+    admissions = store.rows("SELECT class_name,status FROM applications WHERE student_id=? ORDER BY id DESC", (learner_id,))
+    entries = store.rows("SELECT day,status FROM attendance WHERE student_id=? ORDER BY day DESC LIMIT 12", (learner_id,))
+    payments = store.rows("SELECT id,day,method,amount FROM payments WHERE student_id=? ORDER BY id DESC LIMIT 12", (learner_id,))
+    results = store.rows("""SELECT g.term,COUNT(*) AS subjects,COALESCE(r.published,0) AS published
+        FROM scores g LEFT JOIN reports r ON r.student_id=g.student_id AND r.term=g.term
+        WHERE g.student_id=? GROUP BY g.term,r.published ORDER BY g.term DESC""", (learner_id,))
+    content = '<div class="report-actions">' + link("Learner directory","/workspace#learners") + link("Learner ID card",f"/school-admin/id-cards?student={learner_id}") + "</div>"
+    content += table("Learner record", ("Learner ID","Class","Guardian","Term fees","Paid","Balance"),
+                      [(f"SR-{learner_id:04d}",e(learner["class_name"]),e(learner["guardian"]),gh(learner["term_fee"]),gh(learner["paid"]),gh(due))])
+    content += table("Admission history", ("Class","Status"), [(e(r["class_name"]),badge(r["status"])) for r in admissions],
+                     "No application was linked to this learner.")
+    content += table("Recent attendance", ("Date","Status"), [(e(r["day"]),badge(r["status"].title())) for r in entries],
+                     "No attendance has been recorded.")
+    content += table("Recent payments", ("Date","Method","Amount","Receipt"), [(e(r["day"]),e(r["method"]),gh(r["amount"]),
+                     link("View receipt",f'/school-admin/receipt?id={r["id"]}')) for r in payments])
+    content += table("Results", ("Term","Subjects","Status","Report"), [(e(r["term"]),str(r["subjects"]),
+                     badge("Published" if r["published"] else "Unpublished"),
+                     link("Open report","/school-admin/reports?"+urlencode({"student":learner_id,"term":r["term"]}))) for r in results])
+    return nav_page(learner["name"],"Learner profile · "+learner["class_name"],content,"learner")
+
+
+def result_review(store):
+    entries = [(e(r["name"]),e(r["class_name"]),e(r["term"]),str(r["subjects"]),
+                link("Review report","/school-admin/reports?"+urlencode({"student":r["id"],"term":r["term"]})))
+               for r in store.unpublished_results()]
+    return nav_page("Unpublished results","Scored term reports that are not available in the family portal yet.",
+                    table("Result sheets to review",("Learner","Class","Term","Subjects","Action"),entries,
+                          "No scored reports are waiting to be published."),"result-review")
+
+
+def reconciliation(store):
+    rows = store.rows("""SELECT c.reference,c.student_id,c.amount,c.state,p.id AS receipt_id
+        FROM checkouts c LEFT JOIN payments p ON p.reference=c.reference AND p.student_id=c.student_id
+        ORDER BY (c.state='pending') DESC,c.rowid DESC LIMIT 100""")
+    records = []
+    for r in rows:
+        confirmed = r["state"]=="paid" and r["receipt_id"] is not None
+        records.append((e(r["reference"]),link(f'SR-{r["student_id"]:04d}',f'/school-admin/learner?id={r["student_id"]}'),
+                        gh(r["amount"]),badge("Confirmed" if confirmed else "Awaiting verification"),
+                        link("View receipt",f'/school-admin/receipt?id={r["receipt_id"]}') if confirmed else "No receipt yet"))
+    content = finance_tabs("reconciliation") + table("Online checkouts",("Reference","Learner","Amount","Status","Receipt"),records,
+                                                    "No online checkouts have been recorded yet.")
+    return nav_page("Payment reconciliation",
+                    "Pending checkouts do not count as payments. Bank settlement matching is not enabled in this demo.",
+                    content,"reconciliation")
+
+
 def admissions(store, params, answer):
-    rows = store.rows("SELECT * FROM applications ORDER BY id DESC")
+    pending = params.get("view") == "pending"
+    rows = store.rows("SELECT * FROM applications WHERE status IN ('Enquiry','Review') ORDER BY id DESC") if pending else store.rows(
+        "SELECT * FROM applications ORDER BY id DESC")
+    filters = '<div class="report-actions">' + link("All applications","/school-admin/admissions",not pending) + link(
+        "Pending review","/school-admin/admissions?view=pending",pending) + "</div>"
     body = []
     for row in rows:
         actions = ""
@@ -167,7 +247,7 @@ def admissions(store, params, answer):
         body.append((e(row["name"]), e(row["guardian"]), e(row["class_name"]), badge(row["status"]), actions))
     return form("New enquiry", "create", field("Learner name", "name") + field("Guardian name", "guardian")
         + field("Intended class", "class_name", options=CLASSES) + field("Guardian email", "email", type_="email"),
-        "Save enquiry") + table("Admissions pipeline", ("Learner", "Guardian", "Class", "Status", "Actions"), body)
+        "Save enquiry") + filters + table("Admissions pipeline", ("Learner", "Guardian", "Class", "Status", "Actions"), body)
 
 
 def score_form(store, path="", class_name=None):
@@ -322,12 +402,6 @@ def staff(store, params, answer):
         ("Name","Email","Role","Class","Assignment"), [(e(r["name"]), e(r["email"]), badge(r["role"]), e(r["class_name"]), e(r["subject"])) for r in rows])
 
 
-def jarvis(store, params, answer):
-    result = f'<section class="module-card"><h2>Jarvis response</h2><p class="rich-text">{e(answer)}</p></section>' if answer else ""
-    return form("Ask Jarvis", "ask", field("Question", "question", type_="textarea", value=params.get("question", ""), maxlen=250,
-        extra='placeholder="How many learners were absent? Or: Draft a lesson plan: fractions"'), "Ask Jarvis") + result
-
-
 def website(store, params, answer):
     settings = store.rows("SELECT * FROM school_site WHERE id=1")[0]
     fields = field("Headline", "headline", value=settings["headline"]) + field("Introduction", "intro", type_="textarea", value=settings["intro"], maxlen=600)
@@ -375,7 +449,7 @@ def audit(store, params, answer):
 
 
 RENDERERS = dict(settings=settings, audit=audit, admissions=admissions, reports=reports, **{"id-cards": ids}, billing=billing,
-                 messages=messages, lessons=lessons, timetable=timetable, staff=staff, jarvis=jarvis, website=website)
+                 messages=messages, lessons=lessons, timetable=timetable, staff=staff, website=website)
 
 
 def public_school(store):

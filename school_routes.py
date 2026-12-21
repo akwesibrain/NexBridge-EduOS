@@ -9,8 +9,8 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID
 
 from school_admin import InputError, required_text
-from school_pages import MODULES, admin_offline_page, base, link, portal_home, portal_login, public_school, receipt_page, render_module, timetable_rows
-from school_platform import answer_jarvis, integer
+from school_pages import MODULES, admin_offline_page, base, link, portal_home, portal_login, public_school, receipt_page, render_module, timetable_rows, learner_profile, reconciliation, result_review
+from school_platform import integer
 from school_providers import available, deliver_message, open_checkout, validate_recipient, verified_checkout
 
 
@@ -104,6 +104,20 @@ class SchoolRoutes:
                 self.redirect("/workspace")
             elif key == "receipt":
                 self.send_receipt(query, back="/workspace#fees")
+            elif key == "learner":
+                try:
+                    params = form_values(query)
+                except ValueError:
+                    params = {}
+                page = learner_profile(self.school_data, params.get("id"))
+                if page is None:
+                    self.send_error(HTTPStatus.NOT_FOUND, "Learner not found.")
+                else:
+                    self.send_markup(page)
+            elif key == "reconciliation":
+                self.send_markup(reconciliation(self.school_data))
+            elif key == "result-review":
+                self.send_markup(result_review(self.school_data))
             elif key in MODULES:
                 try:
                     params = form_values(query)
@@ -227,10 +241,6 @@ class SchoolRoutes:
             store.mark_attendance({"student_id": int(code[3:]), "day": payload.get("day"), "status": "present"})
         elif module == "messages" and action == "deliver":
             self.send_school_message(payload)
-        elif module == "jarvis" and action == "ask":
-            answer = answer_jarvis(store, payload.get("question"))
-            self.send_markup(render_module(store, module, payload, answer=answer))
-            return
         else:
             raise InputError("Choose an available action.")
         params = {"saved": "yes"}
