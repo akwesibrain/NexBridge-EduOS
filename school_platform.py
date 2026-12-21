@@ -2,8 +2,10 @@ from contextlib import closing
 from datetime import date
 from secrets import token_urlsafe
 from threading import Lock
-
-from school_admin import CLASSES, InputError, SchoolStore, money_in_pesewas, parse_day, required_text
+from school_admin import CLASSES, InputError, SchoolStore, money_in_pesewas, parse_day, require_learner, required_text
+from school_operations import OPERATIONS_SCHEMA
+from school_settings import SCHEMA as SETTINGS_SCHEMA
+from school_more import SCHEMA as MORE_SCHEMA
 
 
 SUBJECTS = ("English Language", "Mathematics", "Science", "Social Studies", "Computing")
@@ -50,6 +52,10 @@ AUDIT_RULES = (
     ("staff", "Staff", "Staff record", "id", "name email role class_name subject"),
     ("notices", "Communication", "Announcement", "id", "title body class_name"),
     ("workspace_settings", "Settings", "Workspace settings", "id", "display_name overview_term"),
+    ("school_events", "Academics", "School event", "id", "active"),
+    ("academic_term_dates", "Settings", "Term dates", "id", "opens closes"),
+    ("staff_attendance", "Attendance", "Staff register entry", "id", "status"),
+    ("payroll_records", "Finance", "Payroll record", "id", ""),
 )
 AUDIT_CATEGORIES = tuple(dict.fromkeys(row[1] for row in AUDIT_RULES))
 
@@ -149,6 +155,9 @@ class SchoolPlatform(SchoolStore):
                     CREATE INDEX IF NOT EXISTS audit_log_category ON audit_log(category,id);
                     CREATE TABLE IF NOT EXISTS platform_meta (name TEXT PRIMARY KEY);
                 """)
+                db.executescript(OPERATIONS_SCHEMA)
+                db.executescript(SETTINGS_SCHEMA)
+                db.executescript(MORE_SCHEMA)
                 with db:
                     db.execute("BEGIN IMMEDIATE")
                     if db.execute("INSERT OR IGNORE INTO platform_meta VALUES ('seed-v1')").rowcount:
@@ -258,19 +267,16 @@ class SchoolPlatform(SchoolStore):
         rows = self.rows("SELECT * FROM staff WHERE email=? AND (? IS NULL OR role=?)", (email, role, role))
         return rows[0] if rows else None
 
-    def assert_student(self, student_id, class_name=None):
-        learners = self.rows("SELECT id,class_name FROM students WHERE id=?", (student_id,))
-        if not learners or (class_name and learners[0]["class_name"] != class_name):
-            raise InputError("That learner is not available in this class.")
-
     def save_score(self, payload, class_name=None):
         student = integer(payload.get("student_id"), "learner")
-        self.assert_student(student, class_name)
         term = pick(payload.get("term"), TERMS, "term")
         subject = pick(payload.get("subject"), SUBJECTS, "subject")
         class_score = integer(payload.get("class_score"), "class score", 0, 50)
         exam_score = integer(payload.get("exam_score"), "exam score", 0, 50)
+        self.initialise()
         with closing(self.connection()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            require_learner(db, student, class_name)
             changes = db.execute("""
                 INSERT INTO scores VALUES (?,?,?,?,?)
                 ON CONFLICT(student_id,term,subject) DO UPDATE SET
@@ -282,15 +288,21 @@ class SchoolPlatform(SchoolStore):
 
     def save_report(self, payload):
         student = integer(payload.get("student_id"), "learner")
-        self.assert_student(student)
         term = pick(payload.get("term"), TERMS, "term")
-        if not self.report_rows(student, term):
-            raise InputError("Add a score before preparing this report.")
         teacher_note = required_text(payload.get("teacher_note"), "a teacher comment", 450)
         head_note = required_text(payload.get("head_note"), "a head teacher comment", 450)
         published = int(payload.get("publish") == "yes")
+        self.initialise()
         with closing(self.connection()) as db, db:
-            db.execute("REPLACE INTO reports VALUES (?,?,?,?,?)", (student, term, teacher_note, head_note, published))
+            db.execute("BEGIN IMMEDIATE")
+            require_learner(db, student)
+            if not db.execute("SELECT 1 FROM scores WHERE student_id=? AND term=?", (student, term)).fetchone():
+                raise InputError("Add a score before preparing this report.")
+            db.execute("""
+                INSERT INTO reports VALUES (?,?,?,?,?)
+                ON CONFLICT(student_id,term) DO UPDATE SET
+                    teacher_note=excluded.teacher_note, head_note=excluded.head_note, published=excluded.published
+            """, (student, term, teacher_note, head_note, published))
 
     def save_lesson(self, payload, class_name=None):
         self.initialise()
@@ -360,7 +372,7 @@ class SchoolPlatform(SchoolStore):
                 )).lastrowid
             db.execute("UPDATE applications SET status=?,student_id=? WHERE id=?", (status, student, application_id))
 
-    def save_staff(self, payload):
+    def save_staff(self, payload, *, create_only=False):
         self.initialise()
         values = (
             required_text(payload.get("name"), "a staff name"),
@@ -370,11 +382,14 @@ class SchoolPlatform(SchoolStore):
             required_text(payload.get("subject"), "an assignment", 80),
         )
         with closing(self.connection()) as db, db:
-            db.execute("""
-                INSERT INTO staff (name,email,role,class_name,subject) VALUES (?,?,?,?,?)
-                ON CONFLICT(email) DO UPDATE SET
+            statement = "INSERT INTO staff (name,email,role,class_name,subject) VALUES (?,?,?,?,?) ON CONFLICT(email)"
+            if create_only:
+                if not db.execute(statement + " DO NOTHING", values).rowcount:
+                    raise InputError("A staff member already uses this email. Edit the assignment under All Staff.")
+            else:
+                db.execute(statement + """ DO UPDATE SET
                     name=excluded.name, role=excluded.role, class_name=excluded.class_name, subject=excluded.subject
-            """, values)
+                """, values)
 
     def save_timetable(self, payload):
         self.initialise()

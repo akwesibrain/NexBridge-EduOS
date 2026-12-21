@@ -1,0 +1,28 @@
+/* Skeletons use the same white surfaces, spacing and table geometry as the school portal. */
+.admin-content[data-skeleton-busy="yes"] > :not(.school-skeleton){display:none!important}
+.school-skeleton[hidden]{display:none!important}
+.school-skeleton{display:grid;gap:18px;min-width:0;pointer-events:none;user-select:none}
+.sk-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:64px}
+.sk-heading>div{display:grid;gap:10px;flex:1}
+.sk-line,.sk-avatar,.sk-chart i{display:block;background:#e3e8ee;background-image:linear-gradient(100deg,transparent 20%,#f4f7fa 50%,transparent 80%);background-size:220% 100%;animation:eduos-shimmer 1.35s ease-in-out infinite;border-radius:7px;height:12px;max-width:100%}
+.sk-title{width:190px;height:25px}.sk-long{width:310px}.sk-medium{width:100px}.sk-short{width:76px}.sk-small{width:48px}.sk-value{width:110px;height:30px}.sk-button{width:132px;height:38px}.sk-field{width:100%;height:42px}
+.sk-card{display:grid;gap:14px;background:#fff;border:1px solid #e8edf2;padding:20px;border-radius:16px;min-width:0}
+.sk-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sk-metrics .sk-card{min-height:100px;align-content:center}
+.sk-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sk-chart{height:150px;display:flex;gap:6%;align-items:flex-end;padding:12px 0 0;border-bottom:1px solid #edf1f5}
+.sk-chart i{height:var(--sk-height);width:12%;border-radius:5px 5px 0 0}
+.sk-table-head{display:flex;justify-content:space-between;align-items:center;padding:0 0 12px}
+.sk-row{display:grid;grid-template-columns:36px minmax(0,1.2fr) repeat(2,minmax(0,1fr)) minmax(0,.6fr);gap:16px;min-height:45px;align-items:center;border-top:1px solid #edf0f4;padding:8px 0 0}
+.sk-avatar{height:33px;width:33px;border-radius:50%}
+.sk-settings{display:grid;grid-template-columns:208px minmax(0,1fr);gap:20px}
+.sk-settings>.sk-card:first-child{gap:24px;align-content:start}
+.sk-settings>.sk-card:last-child{align-content:start;min-height:430px}
+.sk-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.sk-form>div{display:grid;gap:8px}
+#ibas-calendar[data-calendar-loading="yes"]{position:relative;overflow:hidden}
+#ibas-calendar[data-calendar-loading="yes"]>*{color:transparent!important}
+#ibas-calendar[data-calendar-loading="yes"]>*:not(.ibas-calendar-day){opacity:.3}
+#ibas-calendar[data-calendar-loading="yes"]::after{position:absolute;inset:0;content:"";background:linear-gradient(100deg,transparent,#dce9f58c,transparent);background-size:220% 100%;animation:eduos-shimmer 1.35s ease-in-out infinite;pointer-events:none}
+@keyframes eduos-shimmer{from{background-position:150% 0}to{background-position:-70% 0}}
+@media(max-width:700px){.school-skeleton{gap:12px}.sk-heading{gap:10px}.sk-title{width:130px}.sk-long{width:175px}.sk-button{width:85px}.sk-card{padding:14px}.sk-columns,.sk-settings{grid-template-columns:1fr}.sk-settings>.sk-card:first-child{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.sk-settings>.sk-card:first-child .sk-line{width:100%}.sk-row{grid-template-columns:30px minmax(0,1.2fr) minmax(0,1fr);gap:10px}.sk-row>.sk-line:nth-last-child(-n+2){display:none}.sk-chart{height:110px}}
+@media(prefers-reduced-motion:reduce){.sk-line,.sk-avatar,.sk-chart i,#ibas-calendar[data-calendar-loading="yes"]::after{animation:none;background-image:none}}

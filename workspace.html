@@ -6,12 +6,17 @@
   <title>School Admin | NexBridge EduOs</title>
   <link rel="icon" href="/favicon/favicon-32x32.png?v=4">
   <link rel="stylesheet" href="/fonts/fonts.css">
-  <link rel="stylesheet" href="/assets/school-admin.css?v=finance1">
+  <link rel="stylesheet" href="/assets/school-admin.css?v=bugfix1">
+  <link rel="stylesheet" href="/assets/school-modules.css">
   <link rel="stylesheet" href="/assets/school-v18.css?v=office1">
-  <script src="/assets/school-shell.js?v=office1" defer></script>
-  <script src="/assets/school-admin.js?v=office1" defer></script>
+  <link rel="stylesheet" href="/assets/school-operations.css">
+  <link rel="stylesheet" href="/assets/school-ibas.css">
+  <link rel="stylesheet" href="/assets/school-loading.css">
+  <script src="/assets/school-loading.js" defer></script>
+  <script src="/assets/school-shell.js?v=ibas3" defer></script>
+  <script src="/assets/school-admin.js?v=skeleton1" defer></script>
 </head>
-<body class="eduos-v18">
+<body class="eduos-v18 ibas-admin">
   <!-- school-shell:start -->
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="icon-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></symbol>
@@ -42,25 +47,22 @@
     <aside class="sidebar">
       <a class="admin-brand" href="#overview">
         <img src="/assets/nexbridge-mark.png" alt="" width="42" height="42">
-        <span>NexBridge <strong>EduOs</strong></span>
+        <span><strong>NexBridge EduOs</strong><small>School portal</small></span>
       </a>
-      <div class="school-identity"><span class="school-initials" aria-hidden="true">SR</span><span><b>Sunbird Ridge Academy</b><small>School administration</small></span></div>
       <nav id="school-nav" class="admin-nav flat-tools" aria-label="School dashboard">
-        <a href="#overview" data-group="Workspace" data-nav="overview" aria-current="page"><svg aria-hidden="true"><use href="#icon-overview"></use></svg><span>Overview</span></a>
-        <a href="#learners" data-group="Learners" data-nav="learners"><svg aria-hidden="true"><use href="#icon-learners"></use></svg><span>Learner directory</span></a>
-        <a href="/school-admin/admissions" data-group="Learners"><svg aria-hidden="true"><use href="#icon-clipboard"></use></svg><span>Admissions</span></a>
-        <a href="#attendance" data-group="Academics" data-nav="attendance"><svg aria-hidden="true"><use href="#icon-attendance"></use></svg><span>Attendance registers</span></a>
-        <a href="/school-admin/timetable" data-group="Academics"><svg aria-hidden="true"><use href="#icon-calendar"></use></svg><span>Timetable</span></a>
-        <a href="/school-admin/reports" data-group="Academics"><svg aria-hidden="true"><use href="#icon-check"></use></svg><span>Exams &amp; results</span></a>
-        <a href="#fees" data-group="Finance" data-nav="fees"><svg aria-hidden="true"><use href="#icon-fees"></use></svg><span>Fees &amp; billing</span></a>
-        <a href="/school-admin/staff" data-group="Staff"><svg aria-hidden="true"><use href="#icon-staff"></use></svg><span>Staff &amp; roles</span></a>
-        <a href="/school-admin/messages" data-group="Communication"><svg aria-hidden="true"><use href="#icon-message"></use></svg><span>School updates</span></a>
-        <a href="/portal-login" data-group="Communication"><svg aria-hidden="true"><use href="#icon-portal"></use></svg><span>Family &amp; learner portal</span></a>
-        <a href="/school-admin/settings" data-group="Operations"><svg aria-hidden="true"><use href="#icon-settings"></use></svg><span>Settings</span></a>
-        <a href="/school-admin/audit" data-group="Operations"><svg aria-hidden="true"><use href="#icon-audit"></use></svg><span>Audit logs</span></a>
+        <a href="#overview" data-group="Workspace" data-nav="overview" aria-current="page"><svg aria-hidden="true"><use href="#icon-overview"></use></svg><span>Dashboard</span></a>
+        <details><summary><svg aria-hidden="true"><use href="#icon-learners"></use></svg><span>Students</span></summary><div><a href="#learners" data-group="Students" data-nav="learners"><span>All Students</span></a><a href="/school-admin/students/upload" data-group="Students"><span>Bulk Upload</span></a><a href="/school-admin/admissions" data-group="Students"><span>Admissions</span></a><a href="/school-admin/student-logins" data-group="Students"><span>Student Logins</span></a><a href="/school-admin/promotion" data-group="Students"><span>Promotion</span></a><a href="/school-admin/pickup" data-group="Students"><span>Pickup &amp; Drop-off</span></a><a href="/school-admin/bus" data-group="Students"><span>School Bus</span></a><a href="/school-admin/completed" data-group="Students"><span>Alumni</span></a></div></details>
+        <details><summary><svg aria-hidden="true"><use href="#icon-staff"></use></svg><span>Staff</span></summary><div><a href="/school-admin/staff" data-group="Staff"><span>All Staff</span></a><a href="/school-admin/staff/roles" data-group="Staff"><span>Roles &amp; Perms</span></a><a href="/school-admin/staff/audit" data-group="Staff"><span>Staff Audit</span></a><a href="/school-admin/teachers" data-group="Staff"><span>Teachers</span></a><a href="/school-admin/secretaries" data-group="Staff"><span>Secretaries</span></a><a href="/school-admin/staff-register" data-group="Staff"><span>Daily Sign-in</span></a><a href="/school-admin/teacher-attendance/records" data-group="Staff"><span>Sign-in Records</span></a><a href="/school-admin/finance-admins" data-group="Staff"><span>Finance Admins</span></a></div></details>
+        <a href="/school-admin/parents" data-group="Workspace"><svg aria-hidden="true"><use href="#icon-portal"></use></svg><span>Parents</span></a>
+        <details><summary><svg aria-hidden="true"><use href="#icon-book"></use></svg><span>Academics</span></summary><div><a href="/school-admin/classes" data-group="Academics"><span>Classes</span></a><a href="/school-admin/subjects" data-group="Academics"><span>Subjects</span></a><a href="/school-admin/timetable" data-group="Academics"><span>Timetable</span></a><a href="/school-admin/reports" data-group="Academics"><span>Grading</span></a><a href="#attendance" data-group="Academics" data-nav="attendance"><span>Attendance</span></a></div></details>
+        <details><summary><svg aria-hidden="true"><use href="#icon-fees"></use></svg><span>Finance</span></summary><div><a href="/school-admin/finance-summary" data-group="Finance"><span>Overview</span></a><a href="/school-admin/accounts" data-group="Finance"><span>Accounts</span></a><a href="/school-admin/books" data-group="Finance"><span>Books</span></a><a href="/school-admin/billing" data-group="Finance"><span>Fee Setup</span></a><a href="/workspace#fees" data-group="Finance" data-nav="fees"><span>Fee Balances</span></a><a href="/school-admin/stock" data-group="Finance"><span>Stock &amp; Items</span></a><a href="/school-admin/canteen" data-group="Finance"><span>Canteen</span></a><a href="/school-admin/verify-receipt" data-group="Finance"><span>Verify Receipt</span></a><a href="/school-admin/reconciliation" data-group="Finance"><span>Online Payments</span></a><a href="/school-admin/payroll" data-group="Finance"><span>Payroll</span></a><a href="/school-admin/petty-cash" data-group="Finance"><span>Petty Cash</span></a><a href="/school-admin/leaves" data-group="Finance"><span>Leaves</span></a></div></details>
+        <a href="/workspace?ledger=receipts#fees" data-nav="fees" data-ledger="receipts" data-group="Workspace"><svg aria-hidden="true"><use href="#icon-clipboard"></use></svg><span>Receipts</span></a>
+        <details><summary><svg aria-hidden="true"><use href="#icon-message"></use></svg><span>Communication</span></summary><div><a href="/school-admin/messages" data-group="Communication"><span>Messages</span></a><a href="/school-admin/announcements" data-group="Communication"><span>Notice Board</span></a><a href="/school-admin/events" data-group="Communication"><span>Events</span></a><a href="/school-admin/notifications" data-group="Communication"><span>Staff Alerts</span></a><a href="/school-admin/buy-sms" data-group="Communication"><span>SMS</span></a><a href="/portal-login" data-group="Communication"><span>Family &amp; learner portal</span></a></div></details>
+        <a href="/school-admin/settings" data-group="Workspace"><svg aria-hidden="true"><use href="#icon-settings"></use></svg><span>Settings</span></a>
+        <a href="/school-admin/audit" data-group="Workspace"><svg aria-hidden="true"><use href="#icon-audit"></use></svg><span>Audit logs</span></a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="admin-profile"><span aria-hidden="true">SA</span><div><b>School administrator</b><small>Local demo</small></div><button type="button" id="collapse-sidebar" class="collapse-nav" aria-controls="school-nav" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar"><svg aria-hidden="true"><path d="M4 5h16v14H4z M9 5v14 M16 8l-3 4 3 4"></path></svg></button></div>
+        <div class="admin-profile"><span aria-hidden="true">SA</span><div><b>Admin User</b><small>School admin</small></div><button type="button" id="collapse-sidebar" class="collapse-nav" aria-controls="school-nav" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar"><svg aria-hidden="true"><path d="M4 5h16v14H4z M9 5v14 M16 8l-3 4 3 4"></path></svg></button></div>
         <form method="post" action="/demo/end">
           <button type="submit" class="sign-out" aria-label="Sign out" title="Sign out"><svg><use href="#icon-exit"></use></svg><span>Sign out</span></button>
         </form>
@@ -69,7 +71,7 @@
     <main id="admin-main">
       <header class="topbar">
         <div class="breadcrumbs">School admin <span aria-hidden="true">/</span> <strong id="current-view">Overview</strong></div>
-        <div class="topbar-actions"><button type="button" id="quick-actions" class="button subtle search-action" aria-label="Quick actions" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true"><use href="#icon-search"></use></svg><span>Quick actions</span><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" class="button subtle search-action" id="quick-search"><svg><use href="#icon-search"></use></svg><span>Find a learner</span></button><button class="icon-button bell-button" type="button" id="followups-bell" aria-label="Follow-up notifications" aria-expanded="false" aria-controls="followups-panel"><svg aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M9 20a3 3 0 0 0 6 0"></path></svg><span id="bell-dot" class="bell-dot" hidden></span></button></div>
+        <div class="topbar-actions"><button type="button" id="quick-actions" class="button subtle search-action" aria-label="Search school tools" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true"><use href="#icon-search"></use></svg><span>Search students, parents, fees, settings…</span><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" class="button subtle search-action" id="quick-search"><svg><use href="#icon-search"></use></svg><span>Find a learner</span></button><button class="icon-button bell-button" type="button" id="followups-bell" aria-label="Follow-up notifications" aria-expanded="false" aria-controls="followups-panel"><svg aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M9 20a3 3 0 0 0 6 0"></path></svg><span id="bell-dot" class="bell-dot" hidden></span></button><a class="icon-button ibas-top-settings" href="/school-admin/settings" aria-label="Settings"><svg aria-hidden="true"><use href="#icon-settings"></use></svg></a><form method="post" action="/demo/end"><button type="submit" class="icon-button ibas-top-exit" aria-label="Sign out"><svg aria-hidden="true"><use href="#icon-exit"></use></svg></button></form></div>
         <section id="followups-panel" class="surface notifications" aria-labelledby="followups-panel-title" hidden><h2 id="followups-panel-title">Needs attention</h2><p id="followups-summary">Loading follow-ups.</p><a href="#overview" class="text-action">Open the overview</a></section>
       </header>
       <dialog id="action-palette" class="action-palette" aria-labelledby="action-title">
@@ -85,26 +87,122 @@
         <div id="load-error" class="notice error" role="alert" hidden><span id="load-error-message"></span> <button type="button" id="retry-load" class="button subtle">Retry</button></div>
         <div class="admin-toast" id="admin-toast" role="status" hidden></div>
 
-        <section id="overview" class="admin-view" aria-labelledby="overview-title"><div class="overview-grid"><div class="overview-stack"><header class="v18-hero"><div class="v18-hero-copy"><span class="workspace-label">NEXBRIDGE EDUOS / SCHOOL ADMIN</span><h1 id="overview-title">School overview</h1><p id="overview-date">Sunbird Ridge Academy</p><div class="heading-actions"><a class="button primary" href="#attendance">Open registers</a><button type="button" class="button subtle" data-add-learner>Add learner</button></div></div><img class="v18-art" src="/images/school-overview-learning.svg" alt="" width="320" height="176" decoding="async"></header><dl class="metrics" aria-label="School figures">
-            <div><dt><span class="metric-icon" aria-hidden="true"><svg><use href="#icon-learners"></use></svg></span>Learners enrolled</dt><dd id="metric-learners">—</dd><dd class="metric-context"><small id="metric-classes"></small></dd></div>
-            <div><dt><span class="metric-icon" aria-hidden="true"><svg><use href="#icon-attendance"></use></svg></span>Attendance rate</dt><dd id="metric-attendance">—</dd><dd class="metric-context"><small id="metric-attendance-detail"></small></dd></div>
-            <div><dt><span class="metric-icon" aria-hidden="true"><svg><use href="#icon-fees"></use></svg></span>Fees received</dt><dd id="metric-collected">—</dd><dd class="metric-context"><small>For the selected day</small></dd></div>
-            <div><dt><span class="metric-icon" aria-hidden="true"><svg><use href="#icon-clock"></use></svg></span>Fees outstanding</dt><dd id="metric-outstanding">—</dd><dd class="metric-context"><small id="metric-debtors"></small></dd></div>
-          </dl><div class="v18-duo"><section class="surface" aria-labelledby="trend-title">
-              <header class="surface-heading"><div><h2 id="trend-title">Attendance trend</h2><p>Select a day to view its register and fees</p></div></header>
-              <div class="chart" id="attendance-chart" role="group" aria-label="Daily learner check-ins"></div>
-            </section><section class="surface" aria-labelledby="recent-title">
-              <header class="surface-heading"><div><h2 id="recent-title">Recent payments</h2><p>Latest entries in the fee ledger</p></div><a class="text-action" href="#fees">View ledger <svg><use href="#icon-arrow"></use></svg></a></header>
-              <ul class="recent-payments" id="recent-payments"></ul>
-            </section></div></div><div class="overview-stack"><section class="surface v18-calendar" aria-labelledby="week-month"><h2 id="week-month">School week</h2><p id="week-note">Choose a day to see its attendance and payments.</p><div class="v18-week" id="week-days" role="group" aria-label="Select a register date"></div></section><section class="surface work-queue" aria-labelledby="priority-title">
-  <header class="surface-heading"><div><h2 id="priority-title">Needs attention</h2><p>Open work across the school office.</p></div></header>
-  <ul class="priority-list">
-  <li><div><b>Class registers</b><small id="followups-attendance">Loading attendance</small><progress id="register-progress" max="100" aria-label="Attendance records marked" hidden></progress><div id="followups-classes" class="class-links"></div></div><a class="text-action" href="#attendance">Open</a></li>
-  <li><div><b>Fee balances</b><small id="followups-fees">Loading fee balances</small></div><a class="text-action" href="#fees">Open ledger</a></li>
-  <li><div><b>Admissions to review</b><small id="queue-admissions">Checking admissions…</small></div><a class="text-action" href="/school-admin/admissions?view=pending">Review</a></li>
-  <li><div><b>Unpublished results</b><small id="queue-results">Checking results…</small></div><a class="text-action" href="/school-admin/result-review">Review</a></li>
-  <li><div><b>Unconfirmed online payments</b><small id="queue-payments">Checking payments…</small></div><a class="text-action" href="/school-admin/reconciliation">Check</a></li>
-  </ul></section></div></div></section>
+        <section id="overview" class="admin-view ibas-dashboard" aria-labelledby="overview-title">
+          <header class="ibas-heading">
+            <div><h1 id="overview-title">Dashboard</h1><p id="overview-date">Here is your school today.</p></div>
+            <a class="ibas-primary" href="/school-admin/admissions"><svg aria-hidden="true"><use href="#icon-plus"></use></svg> New admission</a>
+          </header>
+          <section class="ibas-metrics" aria-label="School figures">
+            <a href="#learners"><span><strong id="metric-learners">—</strong><span>Total students</span></span><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-learners"></use></svg></span></a>
+            <a href="/school-admin/staff"><span><strong id="metric-teachers">—</strong><span>Total teachers</span></span><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-staff"></use></svg></span></a>
+            <a href="#attendance"><span><strong id="metric-attendance">—</strong><span>Attendance this week</span></span><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-attendance"></use></svg></span></a>
+            <a href="/school-admin/finance-summary"><span><strong id="metric-collected">—</strong><span>Fees this month</span></span><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-fees"></use></svg></span></a>
+          </section>
+          <section class="ibas-panel ibas-welcome">
+            <div><p class="ibas-overline" id="ibas-greeting">Welcome</p><h2>Welcome back, Admin.</h2><p id="ibas-school-today">Loading your school summary…</p>
+              <div class="ibas-actions"><a class="ibas-primary" href="#attendance">Open today’s register</a><a href="/school-admin/messages">Message parents</a></div>
+            </div>
+            <div class="ibas-welcome-art" aria-hidden="true"><svg aria-hidden="true"><use href="#icon-book"></use></svg></div>
+          </section>
+          <section class="ibas-panel">
+            <header class="ibas-panel-heading"><h2>Quick actions</h2></header>
+            <div class="ibas-shortcuts">
+              <a href="/school-admin/admissions"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-plus"></use></svg></span>Add Student</a>
+              <a href="/school-admin/teachers/new"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-staff"></use></svg></span>Add Staff</a>
+              <a href="#attendance"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-attendance"></use></svg></span>Take Attendance</a>
+              <a href="/workspace#fees"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-fees"></use></svg></span>Collect Fees</a>
+              <a href="/workspace?ledger=balances#fees"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-check"></use></svg></span>Fees Checker</a>
+              <a href="/school-admin/finance-summary"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-fees"></use></svg></span>Finance</a>
+              <a href="/school-admin/messages"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-message"></use></svg></span>Add Notice</a>
+              <a href="/school-admin/staff-register" id="op-staff-shortcut"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-attendance"></use></svg></span>Staff Attendance</a>
+              <a href="/school-admin/classes"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-overview"></use></svg></span>Classes</a>
+              <a href="/school-admin/subjects"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-book"></use></svg></span>Subjects</a>
+              <a href="/school-admin/timetable"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-calendar"></use></svg></span>Timetable</a>
+              <a href="/school-admin/promotion"><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-arrow"></use></svg></span>Promotion</a>
+            </div>
+          </section>
+          <section class="ibas-panel" aria-labelledby="ibas-upcoming-title">
+            <header class="ibas-panel-heading"><h2 id="ibas-upcoming-title">Upcoming events</h2></header>
+            <div class="ibas-panel-body"><ul class="op-list" id="op-events"></ul>
+              <div class="ibas-empty" id="ibas-no-events" hidden><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-calendar"></use></svg></span><h3>Nothing scheduled</h3><p>Add a term event so staff and parents can see what is coming.</p></div>
+              <div class="ibas-panel-end"><a class="ibas-primary" href="/school-admin/events"><svg aria-hidden="true"><use href="#icon-plus"></use></svg> New event</a></div>
+            </div>
+          </section>
+          <section class="ibas-panel" aria-labelledby="ibas-calendar-title">
+            <header class="ibas-panel-heading"><div><h2 id="ibas-calendar-title">School event calendar</h2><p id="ibas-month-count" aria-live="polite"></p></div>
+              <div class="ibas-calendar-controls">
+                <button id="ibas-month-prev" type="button" aria-label="Previous month">‹</button>
+                <strong id="ibas-month-label"></strong>
+                <button id="ibas-month-next" type="button" aria-label="Next month">›</button>
+              </div>
+            </header>
+            <div class="ibas-panel-body">
+              <div class="ibas-calendar" id="ibas-calendar"></div>
+              <p id="ibas-calendar-error" class="notice error" hidden>Unable to load events for this month.</p>
+              <ul class="op-list" id="ibas-day-events" aria-live="polite"></ul>
+            </div>
+          </section>
+          <section class="ibas-panel" aria-labelledby="ibas-finance-title">
+            <header class="ibas-panel-heading"><div><h2 id="ibas-finance-title">School finance</h2><p>Fees received and payroll, last six months</p></div><a href="/school-admin/finance-summary">Open finance</a></header>
+            <div class="ibas-panel-body">
+              <dl class="ibas-finance-totals"><div><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-arrow"></use></svg></span><div><dt>Fees received</dt><dd id="op-fees">—</dd></div></div><div><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-fees"></use></svg></span><div><dt>Payroll paid</dt><dd id="op-payroll">—</dd></div></div></dl>
+              <ul class="ibas-chart" id="ibas-finance-chart" aria-label="Monthly fees and payroll"></ul>
+            </div>
+          </section>
+          <section class="ibas-panel" aria-labelledby="ibas-term-title">
+            <header class="ibas-panel-heading"><div><h2 id="ibas-term-title">Term dates</h2><p>Tell the system when school opens and closes.</p></div></header>
+            <form class="ibas-panel-body ibas-term" method="post" action="/school-admin/events">
+              <p id="ibas-term-saved" class="notice" hidden role="status">Term dates saved.</p>
+              <input type="hidden" name="action" value="term">
+              <input type="hidden" name="return_to" value="dashboard">
+              <input type="hidden" name="term" id="ibas-term-name">
+              <input type="hidden" name="school_year" id="ibas-term-year">
+              <div class="ibas-term-fields">
+                <label>School opens<input type="date" name="opens" id="ibas-term-opens" required></label>
+                <label>School closes<input type="date" name="closes" id="ibas-term-closes" required></label>
+              </div>
+              <div class="ibas-panel-heading ibas-reminders"><p>Fee reminders use school messaging.</p><a href="/school-admin/messages">Open messaging</a></div>
+              <button type="submit" class="ibas-primary" id="ibas-save-term" disabled>Save term dates</button>
+            </form>
+          </section>
+          <section class="ibas-panel" aria-labelledby="ibas-attendance-title">
+            <header class="ibas-panel-heading"><div><h2 id="ibas-attendance-title">School attendance</h2><p>Share of pupils and teachers present</p></div>
+              <div class="ibas-attendance-filters" aria-label="Attendance filters">
+                <button type="button" data-ibas-series="Students" aria-pressed="true">Students</button>
+                <button type="button" data-ibas-series="Teachers" aria-pressed="true">Teachers</button>
+                <div class="ibas-segment"><button type="button" data-ibas-period="days" aria-pressed="false">Days</button><button type="button" data-ibas-period="weeks" aria-pressed="true">Weeks</button></div>
+              </div>
+            </header>
+            <div class="ibas-panel-body">
+              <ul class="ibas-chart" id="ibas-attendance-chart" aria-label="Attendance by period"></ul>
+              <div class="ibas-empty" id="ibas-no-attendance" hidden><span class="ibas-symbol"><svg aria-hidden="true"><use href="#icon-attendance"></use></svg></span><h3>No attendance marked yet</h3><p>Once registers are marked, pupils and teachers show here side by side.</p></div>
+              <div class="ibas-legend"><span>Students</span><span>Teachers</span></div>
+              <div class="ibas-panel-end"><a href="#attendance">Student register</a><a href="/school-admin/staff-register" id="op-staff-register">Staff register</a></div>
+            </div>
+          </section>
+          <section class="ibas-panel" aria-labelledby="ibas-new-title">
+            <header class="ibas-panel-heading"><div><h2 id="ibas-new-title">Newest students</h2><p>The latest admissions to your school</p></div></header>
+            <div class="ibas-panel-body"><ul class="op-list" id="op-learners"></ul><div class="ibas-panel-end"><a href="#learners">View all students</a><a class="ibas-primary" href="/school-admin/admissions">Add student</a></div></div>
+          </section>
+          <details class="ibas-panel ibas-office"><summary>School office follow-ups</summary>
+            <div class="ibas-panel-body overview-grid">
+              <section class="surface work-queue" aria-labelledby="priority-title">
+                <header class="surface-heading"><h2 id="priority-title">Needs attention</h2></header>
+                <ul class="priority-list">
+                  <li><div><b>Class registers</b><small id="followups-attendance">Loading attendance</small><progress id="register-progress" max="100" aria-label="Attendance records marked" hidden></progress><div id="followups-classes" class="class-links"></div></div><a class="text-action" href="#attendance">Open</a></li>
+                  <li><div><b>Fee balances</b><small id="followups-fees">Loading fee balances</small></div><a class="text-action" href="/workspace#fees">Open ledger</a></li>
+                  <li><div><b>Admissions to review</b><small id="queue-admissions">Checking admissions…</small></div><a class="text-action" href="/school-admin/admissions?view=pending">Review</a></li>
+                  <li><div><b>Unpublished results</b><small id="queue-results">Checking results…</small></div><a class="text-action" href="/school-admin/result-review">Review</a></li>
+                  <li><div><b>Unconfirmed online payments</b><small id="queue-payments">Checking payments…</small></div><a class="text-action" href="/school-admin/reconciliation">Check</a></li>
+                </ul>
+              </section>
+              <div class="overview-stack">
+                <section class="surface v18-calendar" aria-labelledby="week-month"><h2 id="week-month">School week</h2><p id="week-note">Choose a day to see its attendance and payments.</p><div class="v18-week" id="week-days" role="group" aria-label="Select a register date"></div><div class="chart" id="attendance-chart" role="group" aria-label="Daily learner check-ins"></div></section>
+                <section class="surface"><header class="surface-heading"><h2>Recent payments</h2><a class="text-action" href="/workspace#fees">View ledger</a></header><ul class="recent-payments" id="recent-payments"></ul></section>
+              </div>
+            </div>
+          </details>
+        </section>
 
         <section id="learners" class="admin-view" aria-labelledby="learners-title" hidden>
           <header class="page-heading">
@@ -142,14 +240,14 @@
             <div><h1 id="fees-title">Finance</h1><p>Review outstanding balances and record payments already received.</p></div>
             <button type="button" class="button primary" data-record-payment><svg><use href="#icon-plus"></use></svg>Record payment</button>
           </header>
-          <nav class="finance-tabs" aria-label="Finance views"><a href="#fees" aria-current="page">Fees &amp; receipts</a><a href="/school-admin/billing">Class billing</a><a href="/school-admin/reconciliation">Reconciliation</a></nav>
-          <section class="surface fee-surface" aria-labelledby="balances-title">
+          <nav class="finance-tabs" aria-label="Finance views"><a href="/workspace#fees" aria-current="page">Fees &amp; receipts</a><a href="/school-admin/billing">Class billing</a><a href="/school-admin/reconciliation">Reconciliation</a></nav>
+          <section class="surface fee-surface" id="fee-balances" aria-labelledby="balances-title">
             <header class="surface-heading"><div><h2 id="balances-title">Outstanding balances</h2><p id="balance-total"></p></div></header>
             <div class="table-scroll">
               <table><caption class="sr-only">Outstanding learner balances</caption><thead><tr><th scope="col">Learner</th><th scope="col">Term fees</th><th scope="col">Paid</th><th scope="col">Outstanding</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody id="balance-rows"></tbody></table>
             </div>
           </section>
-          <section class="surface fee-surface" aria-labelledby="history-title">
+          <section class="surface fee-surface" id="fee-receipts" aria-labelledby="history-title">
             <header class="surface-heading"><div><h2 id="history-title">Payment history</h2><p>Latest 50 entries</p></div></header>
             <div class="table-scroll">
               <table><caption class="sr-only">Payment history</caption><thead><tr><th scope="col">Receipt</th><th scope="col">Learner</th><th scope="col">Date</th><th scope="col">Method</th><th scope="col">Amount</th></tr></thead><tbody id="payment-rows"></tbody></table>

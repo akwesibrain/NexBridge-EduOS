@@ -4,9 +4,16 @@ const clear = document.querySelector("#clear");
 const status = document.querySelector("#offline-status");
 const tool = document.querySelector("#offline-tool");
 const form = document.querySelector("#offline-form");
-const storageKey = "nexbridge-offline";
-let state = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+const fromPortal = new URLSearchParams(location.search).get("from") === "portal";
+const storageKey = fromPortal ? "nexbridge-offline-teacher" : "nexbridge-offline";
+const endpoint = "/api/school/offline" + (fromPortal ? "?from=portal" : "");
+let state = null;
+try {
+  const saved = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+  if (Array.isArray(saved?.learners) && Array.isArray(saved.timetable) && Array.isArray(saved.queue)) state = saved;
+} catch { /* An unreadable cache can be prepared again. */ }
 let flushing = false;
+let preparing = false;
 
 function tell(message) { status.textContent = message; }
 function persist() { sessionStorage.setItem(storageKey, JSON.stringify(state)); }
@@ -23,11 +30,15 @@ function toggleFields() {
 function render() {
   document.querySelector("#offline-work").hidden = !state;
   document.querySelector("#offline-timetable").hidden = !state;
-  sync.disabled = !state?.queue.length || flushing;
-  clear.disabled = !state || flushing;
+  sync.disabled = !state?.queue.length || flushing || preparing;
+  clear.disabled = !state || flushing || preparing;
   if (!state) return;
+  const learner = form.elements.student_id.value;
+  const group = form.elements.class_name.value;
   form.elements.student_id.replaceChildren(...state.learners.map((learner) => new Option(learner.name, learner.id)));
   form.elements.class_name.replaceChildren(...Array.from(new Set(state.learners.map((learner) => learner.class_name)), (name) => new Option(name)));
+  if ([...form.elements.student_id.options].some((option) => option.value === learner)) form.elements.student_id.value = learner;
+  if ([...form.elements.class_name.options].some((option) => option.value === group)) form.elements.class_name.value = group;
   form.elements.day.value ||= localDate();
   form.elements.day.max = localDate();
   const schedule = state.timetable.map((item) => {
@@ -40,12 +51,12 @@ function render() {
 }
 
 async function flush() {
-  if (flushing || !state?.queue.length) return;
+  if (flushing || preparing || !state?.queue.length) return;
   flushing = true;
   sync.disabled = clear.disabled = true;
   try {
     while (state.queue.length) {
-      const response = await fetch("/api/school/offline", {
+      const response = await fetch(endpoint, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state.queue[0]),
       });
       const data = await response.json();
@@ -58,15 +69,16 @@ async function flush() {
     tell(state.queue.length + " queued. " + (error instanceof TypeError ? "Waiting for a connection." : error.message));
   } finally {
     flushing = false;
-    sync.disabled = !state.queue.length;
-    clear.disabled = false;
+    render();
   }
 }
 
 prepare.addEventListener("click", async () => {
-  prepare.disabled = true;
+  if (flushing || preparing) return;
+  preparing = prepare.disabled = true;
+  sync.disabled = clear.disabled = true;
   try {
-    const response = await fetch("/api/school/offline", { cache: "no-store" });
+    const response = await fetch(endpoint, { cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     if (!("serviceWorker" in navigator)) throw new Error("This browser does not support the offline tools.");
@@ -76,12 +88,13 @@ prepare.addEventListener("click", async () => {
     persist();
     render();
     tell("Ready offline in this tab.");
-    await flush();
   } catch (error) {
     tell(error.message || "Could not prepare the class.");
   } finally {
-    prepare.disabled = false;
+    preparing = prepare.disabled = false;
+    render();
   }
+  await flush();
 });
 tool.addEventListener("change", toggleFields);
 sync.addEventListener("click", flush);
@@ -100,11 +113,24 @@ form.addEventListener("submit", (event) => {
   if (entry.student_id) entry.student_id = Number(entry.student_id);
   if (entry.kind === "lesson") entry.draft_key = crypto.randomUUID();
   state.queue.push(entry);
-  persist();
+  try {
+    persist();
+  } catch {
+    state.queue.pop();
+    tell("This tab could not save the entry. Free up browser storage and try again.");
+    return;
+  }
   tell(state.queue.length + " entry saved for sync.");
   flush();
 });
 window.addEventListener("online", flush);
+if (fromPortal) {
+  const back = document.querySelector("#offline-back");
+  if (back) {
+    back.href = "/portal";
+    back.textContent = "Teacher portal";
+  }
+}
 render();
 if (state) {
   tell(state.queue.length + " saved entries waiting to sync.");

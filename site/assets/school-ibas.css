@@ -1,0 +1,354 @@
+.eduos-v18.ibas-admin {
+  --ink: #20252b;
+  --muted: #555b65;
+  --line: #e7e8ea;
+  --blue: #2059d9;
+  --blue-soft: #e1effc;
+  --paper: #fff;
+  --ibas-blue: #3677ef;
+  --ibas-dark: #20252a;
+  background: #eff0f1;
+}
+
+.ibas-admin .admin-shell {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  grid-template-columns: 256px minmax(0, 1fr);
+}
+
+.ibas-admin .sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  height: 100dvh;
+  min-height: 0;
+  padding: 12px;
+  gap: 12px;
+  background: #1846d6;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.ibas-admin .admin-brand {
+  flex: none;
+  margin: 0 12px;
+  min-height: 44px;
+}
+
+.ibas-admin .admin-brand img {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  background: white;
+  border-radius: 13px;
+}
+
+.ibas-admin .admin-brand strong,
+.ibas-admin .admin-brand small {
+  display: block;
+  color: white;
+}
+
+.ibas-admin .admin-brand small {
+  text-transform: uppercase;
+  letter-spacing: .19em;
+  font-size: .71rem;
+  font-weight: 400;
+}
+
+.ibas-admin .admin-nav {
+  display: block;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-top: 12px;
+}
+
+.ibas-admin .admin-nav :is(a, summary) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  list-style: none;
+  gap: 12px;
+  min-height: 41px;
+  padding: 8px 11px;
+  color: white;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.ibas-admin .admin-nav summary::-webkit-details-marker { display: none; }
+.ibas-admin .admin-nav summary::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  margin-inline-start: auto;
+  transform: rotate(45deg);
+}
+.ibas-admin .admin-nav details[open] summary::after { transform: rotate(225deg); }
+.ibas-admin .admin-nav details a { padding-inline-start: 39px; min-height: 34px; font-size: 13px; }
+.ibas-admin .admin-nav :is(a, summary) svg { width: 20px; height: 20px; }
+.ibas-admin .admin-nav :is(a, summary):hover { background: #ffffff19; }
+.ibas-admin .admin-nav a[aria-current="page"],
+.ibas-admin .admin-nav.has-marker a[aria-current="page"] {
+  background: #2864f5;
+  color: white;
+}
+.ibas-admin .nav-marker { display: none; }
+.ibas-admin .sidebar-bottom { display: block; margin: 0; padding: 0; }
+.ibas-admin .admin-profile {
+  border: 1px solid #ffffff15;
+  border-radius: 12px;
+  padding: 10px;
+  background: #1139b5;
+}
+.ibas-admin .admin-profile div { margin-inline-end: auto; }
+.ibas-admin .admin-profile > span { background: white; color: #1846d6; }
+.ibas-admin .admin-profile small { color: #dee9ff; }
+.ibas-admin .collapse-nav { color: white; background: #ffffff14; border-color: #ffffff35; }
+.ibas-admin .sign-out { justify-content: center; margin-top: 8px; color: white; border-color: #ffffff20; }
+
+.ibas-admin .topbar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  min-height: 64px;
+  padding: 8px 32px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(252, 252, 252, .97);
+  box-shadow: none;
+}
+.ibas-admin .topbar .breadcrumbs,
+.ibas-admin #quick-search { display: none; }
+.ibas-admin .topbar-actions { width: 100%; gap: 16px; }
+.ibas-admin .topbar-actions #quick-actions {
+  width: min(450px, 60%);
+  min-height: 40px;
+  justify-content: flex-start;
+  margin-inline-end: auto;
+  padding: 8px 12px;
+  border: 1px solid #e9e9eb;
+  border-radius: 8px;
+  background: #f2f2f3;
+  color: var(--muted);
+}
+.ibas-admin #quick-actions kbd { margin-inline-start: auto; }
+.ibas-admin #quick-actions span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ibas-admin .topbar .icon-button { color: var(--muted); }
+.ibas-admin .admin-content { padding: 30px 32px 32px; }
+
+.ibas-dashboard {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  font-size: 14px;
+}
+.ibas-dashboard :is(h1, h2, h3, p, dl, dd) { margin: 0; }
+.ibas-dashboard p { color: var(--muted); }
+.ibas-heading,
+.ibas-panel-heading,
+.ibas-panel-end,
+.ibas-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ibas-heading h1 { font-size: 24px; letter-spacing: -.03em; }
+.ibas-heading p { margin-top: 4px; }
+.ibas-dashboard a { color: var(--blue); text-decoration: none; }
+.ibas-dashboard a:hover { text-decoration: underline; }
+.ibas-dashboard .ibas-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 15px;
+  color: white;
+  background: var(--ibas-blue);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ibas-dashboard .ibas-primary:hover { background: #2262dc; }
+.ibas-dashboard .ibas-primary:disabled { opacity: .55; cursor: wait; }
+.ibas-primary svg { width: 16px; height: 16px; }
+.ibas-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.ibas-metrics > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  min-height: 100px;
+  color: var(--ink);
+  background: white;
+  border-radius: 15px;
+  border: 1px solid #ececee;
+}
+.ibas-metrics > a > span:first-child { display: grid; gap: 4px; }
+.ibas-metrics strong { font-size: 25px; line-height: 1.15; }
+.ibas-symbol {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.ibas-symbol svg { width: 21px; height: 21px; }
+.ibas-metrics a:nth-child(even) .ibas-symbol,
+.ibas-finance-totals > div:nth-child(2) .ibas-symbol { color: white; background: var(--ibas-dark); }
+.ibas-panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid #e4e5e7;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px #20252b0d;
+}
+.ibas-panel-heading { padding: 16px 20px; border-bottom: 1px solid #ededee; }
+.ibas-panel-heading h2 { font-size: 15px; line-height: 1.35; }
+.ibas-panel-heading p { font-size: 12px; }
+.ibas-panel-body { padding: 20px; }
+.ibas-panel-end { justify-content: flex-end; margin-top: 12px; }
+.ibas-welcome {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 20px;
+}
+.ibas-welcome > div:first-child { position: relative; z-index: 1; }
+.ibas-welcome .ibas-overline { font-size: 12px; letter-spacing: .19em; text-transform: uppercase; color: var(--blue); }
+.ibas-welcome h2 { font-size: 20px; margin: 5px 0; }
+.ibas-actions { justify-content: flex-start; flex-wrap: wrap; margin-top: 14px; }
+.ibas-welcome-art {
+  position: absolute;
+  right: -24px;
+  top: -44px;
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 225px;
+  transform: rotate(-12deg);
+  border: 22px solid #e6f2fc;
+  border-radius: 45px;
+  background: #3777ef;
+  color: white;
+}
+.ibas-welcome-art svg { width: 54px; height: 54px; }
+.ibas-shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px 20px 20px; }
+.ibas-shortcuts a {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  text-align: center;
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 3px 4px;
+  font-size: 13px;
+}
+.ibas-shortcuts a:hover { background: #f7faff; text-decoration: none; }
+.ibas-empty {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 280px;
+  text-align: center;
+}
+.ibas-empty .ibas-symbol { border-radius: 50%; }
+.ibas-empty p { max-width: 350px; }
+.ibas-calendar-controls { display: flex; align-items: center; flex: none; gap: 4px; }
+.ibas-calendar-controls strong { padding: 4px 12px; border-radius: 7px; color: var(--blue); background: var(--blue-soft); font-size: 12px; }
+.ibas-calendar button,
+.ibas-calendar-controls button,
+.ibas-attendance-filters button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ibas-calendar-controls button { width: 32px; min-height: 36px; font-size: 18px; }
+.ibas-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; align-items: center; gap: 4px; text-align: center; }
+.ibas-calendar > span { color: var(--muted); font-size: 12px; padding: 4px 0; }
+.ibas-calendar > :is(span, button):is(:nth-child(7n), :nth-child(7n + 6)) { color: #a13f36; }
+.ibas-calendar button { position: relative; width: min(46px, 100%); min-height: 44px; border-radius: 13px; font-size: 13px; }
+.ibas-calendar button:hover,
+.ibas-calendar button[aria-pressed="true"] { background: var(--blue-soft); color: var(--blue); }
+.ibas-calendar button.has-events::after { content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); inset: auto auto 4px calc(50% - 2.5px); }
+.ibas-finance-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ibas-finance-totals > div { display: flex; align-items: center; gap: 10px; }
+.ibas-finance-totals .ibas-symbol { border-radius: 50%; color: white; background: var(--ibas-blue); }
+.ibas-finance-totals dt { font-size: 12px; color: var(--muted); }
+.ibas-finance-totals dd { font-size: 20px; font-weight: 700; }
+.ibas-chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin: 22px 0 0; padding: 0; list-style: none; text-align: center; font-size: 11px; color: var(--muted); }
+.ibas-chart-bars { height: 175px; display: flex; gap: 5px; justify-content: center; align-items: flex-end; margin-bottom: 7px; border-block: 1px dashed #e7e8e9; }
+.ibas-chart-bar { height: var(--level); width: min(21px, 36%); border-radius: 5px 5px 0 0; background: var(--ibas-blue); }
+.ibas-chart-bar.is-dark { background: var(--ibas-dark); }
+.ibas-term-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ibas-term-fields label { display: grid; gap: 3px; }
+.ibas-term-fields input { width: 100%; min-width: 0; border: 1px solid #d9dadd; border-radius: 9px; padding: 9px 10px; font: inherit; color: var(--ink); background: white; }
+.ibas-reminders { padding: 12px 0; margin: 12px 0 0; border-top: 1px solid #eee; border-bottom: 0; }
+.ibas-attendance-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.ibas-attendance-filters button { padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+.ibas-attendance-filters button[aria-pressed="true"] { color: white; background: var(--ibas-blue); }
+.ibas-attendance-filters button[data-ibas-series="Teachers"][aria-pressed="true"] { background: var(--ibas-dark); }
+.ibas-segment { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 7px; padding: 2px; }
+.ibas-legend { display: flex; justify-content: center; gap: 18px; margin-top: 16px; font-size: 12px; }
+.ibas-legend span::before { display: inline-block; content: ""; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--ibas-blue); }
+.ibas-legend span:nth-child(2)::before { background: var(--ibas-dark); }
+.ibas-office summary { padding: 14px 20px; font-weight: 650; cursor: pointer; }
+.ibas-admin :is(button, a, summary, input):focus-visible { outline: 2px solid #3370e8; outline-offset: 3px; }
+.ibas-admin .sidebar :is(button, a, summary):focus-visible { outline-color: white; outline-offset: -2px; }
+
+@media (max-width: 940px) {
+  .ibas-admin:not(.nav-compact) .admin-shell { grid-template-columns: 204px minmax(0, 1fr); }
+  .ibas-admin .topbar { padding-inline: 20px; }
+  .ibas-admin .admin-content { padding: 22px 20px; }
+}
+
+@media (max-width: 780px) {
+  .ibas-admin .admin-shell,
+  .ibas-admin:not(.nav-compact) .admin-shell { grid-template-columns: minmax(0, 1fr); }
+  .ibas-admin .sidebar { position: static; height: auto; min-height: 0; gap: 8px; }
+  .ibas-admin .admin-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; padding-block: 0; gap: 3px; }
+  .ibas-admin .admin-nav :is(a, summary) { min-height: 36px; font-size: 11px; gap: 5px; padding-inline: 5px; }
+  .ibas-admin .admin-nav :is(a, summary) svg { width: 15px; height: 15px; }
+  .ibas-admin .admin-nav details a { padding-inline-start: 9px; }
+  .ibas-admin .sidebar-bottom { display: none; }
+  .ibas-admin .topbar { padding-inline: 14px; }
+  .ibas-admin .topbar-actions { gap: 6px; }
+  .ibas-admin .topbar #quick-actions { width: min(100%, 370px); min-width: 0; }
+  .ibas-admin #quick-actions kbd { display: none; }
+  .ibas-admin .admin-content { padding: 18px 12px 24px; }
+  .ibas-dashboard { gap: 12px; }
+  .ibas-metrics { gap: 8px; }
+  .ibas-metrics > a { padding: 10px; min-height: 80px; font-size: 12px; }
+  .ibas-metrics strong { font-size: 19px; }
+  .ibas-metrics .ibas-symbol { width: 34px; height: 34px; border-radius: 10px; }
+  .ibas-metrics .ibas-symbol svg { width: 16px; height: 16px; }
+  .ibas-welcome-art { opacity: .25; }
+  .ibas-panel-heading, .ibas-panel-body { padding: 12px; }
+  .ibas-panel-heading { flex-wrap: wrap; }
+  .ibas-shortcuts { padding-inline: 8px; gap: 6px 2px; }
+  .ibas-shortcuts a { font-size: 11px; }
+  .ibas-finance-totals > div { gap: 5px; }
+  .ibas-finance-totals dd { font-size: 16px; }
+  .ibas-finance-totals .ibas-symbol { width: 30px; height: 30px; }
+  .ibas-chart-bars { height: 125px; gap: 2px; }
+}

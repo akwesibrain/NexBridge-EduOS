@@ -1,14 +1,19 @@
-from datetime import date
+from calendar import Calendar
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 from urllib.parse import urlencode
 from uuid import uuid4
 
-from school_admin import CLASSES, InputError
+from school_admin import CLASSES, InputError, parse_day
+from school_operations import EVENT_TYPES, event_date, finance_months, month_begin, upcoming_events
 from school_platform import AUDIT_CATEGORIES, SUBJECTS, TERMS, WEEKDAYS, STAFF_ROLES, integer
 from school_providers import available
 
 
+from school_more import MODULES as MORE_MODULES, render as render_more
+
+REPORT_LAYOUTS = ("classic", "compact", "modern")
 MODULES = {
     "admissions": ("Admissions", "Manage enquiries and enrol learners in a class."),
     "reports": ("Scores and reports", "Enter assessments, publish results and print term reports."),
@@ -18,9 +23,24 @@ MODULES = {
     "lessons": ("Lesson planning", "Draft lesson notes and manage the review process."),
     "timetable": ("Timetable", "Publish a weekly class schedule."),
     "staff": ("Staff and roles", "Maintain staff assignments and the demo teacher’s access."),
-    "settings": ("Settings", "Manage this school workspace and its overview."),
+    "events": ("School calendar", "Plan school events and manage opening and closing dates."),
+    "staff-register": ("Staff register", "Mark staff attendance for a selected day."),
+    "finance-summary": ("Finance summary", "Compare fee collections with recorded payroll."),
+    "classes": ("Classes", "View the current class groups and enrolment."),
+    "subjects": ("Subjects", "View the subjects available for scheduling and assessments."),
+    "parents": ("Parents", "Browse the guardians linked to the learner roll."),
+    "promotion": ("Promotion", "Move a learner to a higher class."),
+    "bulk-upload": ("Bulk student upload", "Import multiple students from a CSV spreadsheet."),
+    "teachers": ("Teachers", "Review the staff members assigned to teach."),
+    "teacher-create": ("Add a teacher", "Enter the teacher’s details and class assignment."),
+    "staff-roles": ("Roles & permissions", "Review which portals each staff role can access."),
+    "staff-audit": ("Staff audit", "Review recorded staff changes."),
+    "staff-records": ("Sign-in records", "Review past staff attendance."),
+    "verify-receipt": ("Verify a receipt", "Check a receipt number against the school’s payments."),
+    "settings": ("Account Settings", "Manage your profile, password, school information and security."),
     "audit": ("Audit logs", "Review recorded changes to school data. Events begin when logging is enabled."),
     "website": ("School website", "Edit and publish the public school profile."),
+    **MORE_MODULES,
 }
 
 
@@ -37,8 +57,8 @@ def base(title, body, *, noindex=True):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 {'<meta name="robots" content="noindex">' if noindex else ''}
 <title>{e(title)} | NexBridge EduOs</title><link rel="icon" href="/favicon/favicon-32x32.png">
-<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/assets/school-admin.css?v=finance1">
-<link rel="stylesheet" href="/assets/school-modules.css"><script src="/assets/school-modules.js?v=finance1" defer></script>
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/assets/school-admin.css?v=bugfix1">
+<link rel="stylesheet" href="/assets/school-modules.css"><link rel="stylesheet" href="/assets/school-operations.css"><script src="/assets/school-modules.js?v=ibas4" defer></script>
 </head><body>{body}</body></html>"""
 
 
@@ -61,7 +81,6 @@ def school_workspace(title, content, active, *, extra_head=""):
     for key in ("overview", "learners", "attendance", "fees"):
         frame = frame.replace(f'href="#{key}"', f'href="/workspace#{key}"')
     active_url = {
-        "billing": "/workspace#fees",
         "fees": "/workspace#fees",
         "portal": "/portal-login",
         "offline": "/workspace#attendance",
@@ -69,7 +88,11 @@ def school_workspace(title, content, active, *, extra_head=""):
         "id-cards": "/workspace#learners",
         "lessons": "/school-admin/timetable",
         "result-review": "/school-admin/reports",
-        "reconciliation": "/workspace#fees",
+        "bulk-upload": "/school-admin/students/upload",
+        "staff-roles": "/school-admin/staff/roles",
+        "staff-audit": "/school-admin/staff/audit",
+        "staff-records": "/school-admin/teacher-attendance/records",
+        "teacher-create": "/school-admin/teachers",
     }.get(active, "/school-admin/" + active)
     frame = frame.replace(f'<a href="{active_url}"', f'<a aria-current="page" href="{active_url}"', 1)
     frame = frame.replace('id="current-view">Overview', f'id="current-view">{e(title)}')
@@ -82,10 +105,16 @@ def school_workspace(title, content, active, *, extra_head=""):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>{e(title)} | NexBridge EduOs School Admin</title><link rel="icon" href="/favicon/favicon-32x32.png?v=4">
-<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/assets/school-admin.css?v=finance1">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/assets/school-admin.css?v=bugfix1">
 <link rel="stylesheet" href="/assets/school-modules.css"><link rel="stylesheet" href="/assets/school-v18.css?v=office1">
-<script src="/assets/school-shell.js?v=office1" defer></script><script src="/assets/school-modules.js?v=shared1" defer></script>
-{extra_head}</head><body class="eduos-v18 school-feature">{frame}
+<link rel="stylesheet" href="/assets/school-operations.css">
+<link rel="stylesheet" href="/assets/school-ibas.css">
+<link rel="stylesheet" href="/assets/school-settings.css">
+<link rel="stylesheet" href="/assets/school-loading.css">
+<script src="/assets/school-loading.js" defer></script>
+<script src="/assets/school-settings.js" defer></script>
+<script src="/assets/school-shell.js?v=ibas3" defer></script><script src="/assets/school-modules.js?v=ibas4" defer></script>
+{extra_head}</head><body class="eduos-v18 school-feature ibas-admin">{frame}
 <div class="feature-content">{content}</div></div></main></div></body></html>"""
 
 
@@ -98,7 +127,7 @@ def admin_offline_page():
     template = (Path(__file__).parent / "site" / "offline-tools.html").read_text(encoding="utf-8")
     content = template.split('<main class="portal-shell">', 1)[1].split("</main>", 1)[0]
     content = content.replace('class="module-header"', 'class="page-heading"', 1).replace(
-        '<a class="button subtle" href="/workspace">School dashboard</a>', '')
+        '<a class="button subtle" id="offline-back" href="/workspace">School dashboard</a>', '')
     return school_workspace("Offline classroom tools", content, "offline",
                             extra_head='<script src="/assets/school-offline.js" defer></script>')
 
@@ -151,7 +180,7 @@ def small_action(action, identifier, label, extra="", path=""):
 
 def render_module(store, key, params, message="", error=False, answer=""):
     title, intro = MODULES[key]
-    content = RENDERERS[key](store, params, answer)
+    content = render_more(store,key,params) if key in MORE_MODULES else RENDERERS[key](store, params, answer)
     if key == "billing":
         title = "Finance"
         content = finance_tabs("billing") + content
@@ -250,11 +279,13 @@ def admissions(store, params, answer):
         "Save enquiry") + filters + table("Admissions pipeline", ("Learner", "Guardian", "Class", "Status", "Actions"), body)
 
 
-def score_form(store, path="", class_name=None):
-    scores = field("Learner", "student_id", options=option_learners(store, class_name))
-    scores += field("Term", "term", options=TERMS, selected="Term 2") + field("Subject", "subject", options=SUBJECTS)
-    scores += field("Class score out of 50", "class_score", type_="number", extra='min="0" max="50" step="1"')
-    scores += field("Exam score out of 50", "exam_score", type_="number", extra='min="0" max="50" step="1"')
+def score_form(store, path="", class_name=None, draft=None):
+    draft = draft or {}
+    scores = field("Learner", "student_id", options=option_learners(store, class_name), selected=draft.get("student_id", ""))
+    scores += field("Term", "term", options=TERMS, selected=draft.get("term", "Term 2"))
+    scores += field("Subject", "subject", options=SUBJECTS, selected=draft.get("subject", ""))
+    scores += field("Class score out of 50", "class_score", type_="number", value=draft.get("class_score", ""), extra='min="0" max="50" step="1"')
+    scores += field("Exam score out of 50", "exam_score", type_="number", value=draft.get("exam_score", ""), extra='min="0" max="50" step="1"')
     return form("Record a score", "score", scores, "Save score", path)
 
 
@@ -262,24 +293,29 @@ def reports(store, params, answer):
     options = option_learners(store)
     selected = params.get("student", str(options[0][0]) if options else "")
     term = params.get("term", "Term 2")
-    layout = params.get("layout", "classic")
-    if layout not in ("classic", "compact", "modern"):
+    submitted = params.get("submitted", {})
+    from school_settings import values as setting_values
+    layout = params.get("layout", setting_values(store,"report")["layout"])
+    if layout not in REPORT_LAYOUTS:
         layout = "classic"
     student = next((row for row in store.learners() if str(row["id"]) == selected), None)
     if term not in TERMS:
         term = "Term 2"
     controls = field("Learner", "student", options=options, selected=selected) + field("Term", "term", options=TERMS, selected=term)
-    controls += field("Print design", "layout", options=("classic", "compact", "modern"), selected=layout)
+    controls += field("Print design", "layout", options=REPORT_LAYOUTS, selected=layout)
     search = f'<section class="module-card"><h2>Term report</h2><form method="get" class="module-form">{controls}<button class="button subtle">Load report</button></form></section>'
+    score_input = score_form(store, draft=submitted if submitted.get("action") == "score" else None)
     if not student:
-        return score_form(store) + search
+        return score_input + search
     scores = store.report_rows(student["id"], term)
     comments = store.rows("SELECT * FROM reports WHERE student_id=? AND term=?", (student["id"], term))
     saved = comments[0] if comments else {}
+    draft = submitted if submitted.get("action") == "report" else saved
     report_fields = f'<input type="hidden" name="student_id" value="{student["id"]}"><input type="hidden" name="term" value="{e(term)}">'
-    report_fields += field("Teacher comment", "teacher_note", value=saved.get("teacher_note", ""), type_="textarea", maxlen=450)
-    report_fields += field("Head teacher comment", "head_note", value=saved.get("head_note", ""), type_="textarea", maxlen=450)
-    report_fields += field("Visibility", "publish", options=(("no", "Draft"), ("yes", "Publish to portal")), selected="yes" if saved.get("published") else "no")
+    report_fields += field("Teacher comment", "teacher_note", value=draft.get("teacher_note", ""), type_="textarea", maxlen=450)
+    report_fields += field("Head teacher comment", "head_note", value=draft.get("head_note", ""), type_="textarea", maxlen=450)
+    visibility = draft.get("publish", "yes" if saved.get("published") else "no")
+    report_fields += field("Visibility", "publish", options=(("no", "Draft"), ("yes", "Publish to portal")), selected=visibility)
     published = badge("Published to portal" if saved.get("published") else "Draft")
     vals = [(e(row["subject"]), str(row["class_score"]), str(row["exam_score"]), str(row["total"])) for row in scores]
     mean = f'{sum(row["total"] for row in scores) / len(scores):.1f}%' if scores else "—"
@@ -289,7 +325,7 @@ def reports(store, params, answer):
     """, (student["class_name"], term))
     rank = "—" if not scores else 1 + sum(1 for row in peers if row["mean"] > sum(g["total"] for g in scores) / len(scores))
     print_report = f'<article class="print-sheet report-{layout}"><p class="print-school">Sunbird Ridge Academy</p><h2>{e(student["name"])}</h2><p>{e(student["class_name"])} · {e(term)} · Average {mean} · Class position {rank}</p>{table("Assessment results", ("Subject", "Class", "Exam", "Total"), vals)}<p>{e(saved.get("teacher_note", ""))}</p><p>{e(saved.get("head_note", ""))}</p></article>'
-    return score_form(store) + search + f'<div class="report-actions">{published}<button class="button subtle" type="button" data-print>Print report</button></div>' + print_report + form("Report comments and release", "report", report_fields, "Save report")
+    return score_input + search + f'<div class="report-actions">{published}<button class="button subtle" type="button" data-print>Print report</button></div>' + print_report + form("Report comments and release", "report", report_fields, "Save report")
 
 
 CODE39 = {
@@ -402,6 +438,89 @@ def staff(store, params, answer):
         ("Name","Email","Role","Class","Assignment"), [(e(r["name"]), e(r["email"]), badge(r["role"]), e(r["class_name"]), e(r["subject"])) for r in rows])
 
 
+def bulk_upload(store, params, answer):
+    instructions = (
+        '<p>Use the columns <code>name,class_name,guardian,term_fee</code>. '
+        'Term fee is optional. Use the class names shown in the class directory. '
+        'You can import up to 150 students at once.</p>'
+    )
+    csv_file = '<label>CSV file<input id="bulk-csv-file" type="file" accept=".csv,text/csv"></label>'
+    draft = params.get("submitted", {}).get("roster", "")
+    error = '<p id="bulk-csv-error" class="notice error" role="alert" hidden></p>'
+    content = csv_file + error + field("CSV data", "roster", value=draft[:48000], type_="textarea", maxlen=48000)
+    return instructions + form("Upload your student list", "import", content, "Import students", "/school-admin/students/upload")
+
+
+def teachers(store, params, answer):
+    people = store.rows("SELECT name,email,class_name,subject FROM staff WHERE role='Teacher' ORDER BY name")
+    return link("Add a teacher", "/school-admin/teachers/new", True) + table(
+        "Teachers", ("Name", "Email", "Class", "Assignment"),
+        [(e(row["name"]), e(row["email"]), e(row["class_name"]), e(row["subject"])) for row in people]
+    )
+
+
+def teacher_create(store, params, answer):
+    draft = params.get("submitted", {})
+    fields = field("Full name", "name", value=draft.get("name", ""))
+    fields += field("Email address", "email", value=draft.get("email", ""), type_="email")
+    fields += field("Assigned class", "class_name", options=CLASSES, selected=draft.get("class_name", ""))
+    fields += field("Subject or responsibility", "subject", value=draft.get("subject", ""), maxlen=80)
+    return form("Personal information and assignment", "teacher", fields, "Save teacher", "/school-admin/teachers/new")
+
+
+def staff_roles(store, params, answer):
+    assigned = {row["role"]: row["total"] for row in store.rows("SELECT role,COUNT(*) AS total FROM staff GROUP BY role")}
+    access = {"Teacher": "Class attendance, lesson notes and assessment scores",
+              "Accounts": "Fee balances, payments and receipts",
+              "School administrator": "School administration workspace"}
+    return table("Roles", ("Role", "Staff assigned", "Workspace access"), [
+        (e(role), str(assigned.get(role, 0)), e(access[role])) for role in STAFF_ROLES
+    ])
+
+
+def staff_audit(store, params, answer):
+    return audit(store, params, answer, fixed_area="Staff")
+
+
+def staff_records(store, params, answer):
+    try:
+        end = parse_day(params.get("end"))
+    except InputError:
+        end = parse_day(None)
+    start = end - timedelta(days=29)
+    filters = '<form method="get" class="module-form">' + field(
+        "Through date", "end", type_="date", value=end.isoformat(), extra=f'max="{date.today().isoformat()}"'
+    ) + '<button class="button subtle">Find records</button></form>'
+    rows = store.rows("""
+        SELECT a.day,s.name,s.role,a.status FROM staff_attendance a JOIN staff s ON s.id=a.staff_id
+        WHERE a.day BETWEEN ? AND ? ORDER BY a.day DESC,s.name
+    """, (start.isoformat(), end.isoformat()))
+    return '<section class="module-card">' + filters + '</section>' + table(
+        "Attendance grid", ("Date", "Staff member", "Role", "Status"),
+        [(e(row["day"]), e(row["name"]), e(row["role"]), badge(row["status"].title())) for row in rows],
+        "No sign-in records for these dates."
+    )
+
+
+def verify_receipt(store, params, answer):
+    code = params.get("number", "").strip().upper()
+    control = '<section class="module-card"><form method="get" class="module-form">' + field(
+        "Receipt number", "number", value=code, maxlen=16, extra='placeholder="SR-P0001"'
+    ) + '<button class="button primary">Verify</button></form></section>'
+    if not code:
+        return control
+    number = code.removeprefix("SR-P")
+    if not code.startswith("SR-P") or not number.isascii() or not number.isdigit() or len(number) > 9:
+        return control + notice("Enter a receipt number such as SR-P0001.", True)
+    rows = store.rows("SELECT id,day,amount,method FROM payments WHERE id=?", (int(number),))
+    if not rows:
+        return control + notice("No payment matches that receipt number.", True)
+    row = rows[0]
+    return control + table("Verified receipt", ("Date", "Paid", "Method", "Receipt"), [
+        (e(row["day"]), gh(row["amount"]), e(row["method"]), link(code, f'/school-admin/receipt?id={row["id"]}'))
+    ])
+
+
 def website(store, params, answer):
     settings = store.rows("SELECT * FROM school_site WHERE id=1")[0]
     fields = field("Headline", "headline", value=settings["headline"]) + field("Introduction", "intro", type_="textarea", value=settings["intro"], maxlen=600)
@@ -412,6 +531,11 @@ def website(store, params, answer):
 
 
 def settings(store, params, answer):
+    from school_settings import render_settings
+    return render_settings(store, params)
+
+
+def legacy_settings(store, params, answer):
     current = store.workspace_settings()
     profile = form("Overview display", "settings",
                    field("School display name", "display_name", value=current["display_name"], maxlen=75)
@@ -423,9 +547,10 @@ def settings(store, params, answer):
     return profile + details
 
 
-def audit(store, params, answer):
+def audit(store, params, answer, fixed_area=None):
     picked = params.get("category", "")
-    category = picked if picked in AUDIT_CATEGORIES else ""
+    category = fixed_area or (picked if picked in AUDIT_CATEGORIES else "")
+    path = "/school-admin/staff/audit" if fixed_area else "/school-admin/audit"
     try:
         page = integer(params.get("page", "1"), "page")
     except InputError:
@@ -438,18 +563,143 @@ def audit(store, params, answer):
         (e(row["created_at"]), badge(row["category"]), e(row["event"]), e(row["record_ref"])) for row in rows
     ], "No activity matches this view. New changes appear here once saved.")
     def page_link(label, number):
-        return link(label, "/school-admin/audit?" + urlencode({"category":category,"page":number}))
+        query = {"page": number}
+        if category and not fixed_area:
+            query["category"] = category
+        return link(label, path + "?" + urlencode(query))
     paging = '<nav class="report-actions" aria-label="Audit log pages">'
     if page > 1:
         paging += page_link("Previous", page - 1)
     paging += f'<span>Page {page} of {last} · {total} events</span>'
     if page < last:
         paging += page_link("Next", page + 1)
-    return '<section class="module-card"><h2>Filter activity</h2>' + filters + '</section>' + output + paging + "</nav>"
+    filter_section = '' if fixed_area else '<section class="module-card"><h2>Filter activity</h2>' + filters + '</section>'
+    return filter_section + output + paging + "</nav>"
 
 
-RENDERERS = dict(settings=settings, audit=audit, admissions=admissions, reports=reports, **{"id-cards": ids}, billing=billing,
-                 messages=messages, lessons=lessons, timetable=timetable, staff=staff, website=website)
+def calendar_link(month, day=None):
+    query = {"month": month.isoformat()[:7]}
+    if day:
+        query["day"] = day.isoformat()
+    return "/school-admin/events?" + urlencode(query)
+
+
+def events(store, params, answer):
+    today = date.today()
+    try:
+        chosen = event_date(params["day"]) if params.get("day") else today
+        month = event_date(params.get("month", chosen.isoformat()[:7]) + "-01")
+        if month_begin(chosen) != month:
+            chosen = month
+    except InputError:
+        month, chosen = month_begin(today), today
+    month_events = store.rows("""
+        SELECT * FROM school_events WHERE active=1 AND event_day>=? AND event_day<? ORDER BY event_day,begins,id
+    """, (month.isoformat(), month_begin(month,1).isoformat()))
+    event_days = {row["event_day"] for row in month_events}
+    cells = []
+    for day in Calendar().itermonthdates(month.year, month.month):
+        if day.month != month.month:
+            cells.append('<span class="op-calendar-empty" aria-hidden="true"></span>')
+            continue
+        has_events = day.isoformat() in event_days
+        day_label = day.strftime("%A, %d %B %Y") + (", has events" if has_events else "")
+        cells.append(f'<a href="{e(calendar_link(month,day))}" aria-label="{e(day_label)}" '
+                     f'{"aria-current=date" if day == chosen else ""} class="op-calendar-day{" has-events" if has_events else ""}">{day.day}</a>')
+    headings = "".join(f"<span>{name}</span>" for name in ("Mon","Tue","Wed","Thu","Fri","Sat","Sun"))
+    prior = link("Previous month", calendar_link(month_begin(month,-1))) if month > date(2000,1,1) else ""
+    following = link("Next month", calendar_link(month_begin(month,1))) if month < date(2100,12,1) else ""
+    calendar = f'<section class="module-card"><div class="op-calendar-title"><h2>{month.strftime("%B %Y")}</h2><div>{prior}{following}</div></div><div class="op-calendar">{headings}{"".join(cells)}</div></section>'
+    daily = [
+        (e(row["begins"] or "All day"), e(row["title"]), e(row["category"]), e(row["details"]),
+         small_action("cancel",row["id"],"Cancel event", path=calendar_link(month,chosen)))
+        for row in month_events if row["event_day"] == chosen.isoformat()
+    ]
+    entry = field("Event name","title",maxlen=90) + field("Date","day",type_="date",value=chosen.isoformat())
+    entry += field("Start time (optional)","begins",type_="time",required=False)
+    entry += field("Category","category",options=EVENT_TYPES) + field("Details","details",type_="textarea",maxlen=400,required=False)
+    entry += field("Share with families","publish",options=(("no","Keep internal"),("yes","Show in family portal")))
+    dates = field("Term","term",options=TERMS,selected=store.workspace_settings()["overview_term"])
+    dates += field("Academic year starts in","school_year",type_="number",value=today.year,extra='min="2000" max="2099"')
+    dates += field("School opens","opens",type_="date") + field("School closes","closes",type_="date")
+    saved_dates = store.rows("SELECT * FROM academic_term_dates ORDER BY school_year DESC,term")
+    next_events = upcoming_events(store, today)
+    return calendar + table(chosen.strftime("Events on %d %B"), ("Time","Event","Category","Details","Actions"), daily, "No events on this day.") + form("Add event", "create", entry, "Add to calendar") + table("Coming up", ("Date","Time","Event"), [(e(row["event_day"]),e(row["begins"] or "All day"),e(row["title"])) for row in next_events], "No upcoming events.") + form("Term dates", "term", dates, "Save term dates") + table("Saved terms", ("Term","Academic year","Opens","Closes"), [(e(row["term"]),f'{row["school_year"]}/{row["school_year"]+1}',e(row["opens"]),e(row["closes"])) for row in saved_dates])
+
+
+def staff_register(store, params, answer):
+    try:
+        day = parse_day(params.get("day"))
+    except InputError:
+        day = parse_day(None)
+    choice = field("Register date", "day", type_="date", value=day.isoformat(), extra=f'max="{date.today().isoformat()}"')
+    filter_form = f'<section class="module-card"><form method="get" class="module-form">{choice}<button class="button subtle">Open date</button></form></section>'
+    staff_list = store.rows("""
+        SELECT s.id,s.name,s.role,s.class_name,a.status FROM staff s
+        LEFT JOIN staff_attendance a ON a.staff_id=s.id AND a.day=? ORDER BY s.name
+    """, (day.isoformat(),))
+    items = []
+    for member in staff_list:
+        options = field("Status","status",options=(("present","Present"),("late","Late"),("absent","Absent")),selected=member["status"] or "")
+        controls = f'<form method="post" class="module-form op-inline" aria-label="Attendance for {e(member["name"])}"><input type="hidden" name="action" value="mark"><input type="hidden" name="staff_id" value="{member["id"]}"><input type="hidden" name="day" value="{day.isoformat()}">{options}<button class="button subtle">Save</button></form>'
+        items.append((e(member["name"]),e(member["role"]),badge((member["status"] or "unmarked").title()),controls))
+    return filter_form + table("Daily staff register", ("Staff member","Role","Attendance","Set status"), items)
+
+
+def finance_summary(store, params, answer):
+    data = finance_months(store, date.today())
+    rows = [(e(date.fromisoformat(row["month"]+"-01").strftime("%B %Y")), gh(row["fees"]),gh(row["payroll"])) for row in data]
+    members = [(row["id"],row["name"]) for row in store.rows("SELECT id,name FROM staff ORDER BY name")]
+    fields = field("Staff member","staff_id",options=members) + field("Paid on","paid_on",type_="date",value=date.today().isoformat(),extra=f'max="{date.today().isoformat()}"')
+    fields += amount_field("Amount already paid in GH₵") + field("Payment reference","reference",maxlen=80)
+    payroll = store.rows("SELECT p.*,s.name FROM payroll_records p JOIN staff s ON s.id=p.staff_id ORDER BY p.paid_on DESC,p.id DESC LIMIT 50")
+    return table("Six-month summary", ("Month","Fees received","Payroll recorded"), rows) + form("Log an existing payroll payment","payroll",fields,"Record paid amount") + table("Payroll history", ("Staff member","Paid on","Amount","Reference"), [(e(row["name"]),e(row["paid_on"]),gh(row["amount"]),e(row["reference"])) for row in payroll]) + link("Open fee ledger","/workspace#fees")
+
+
+def classes(store, params, answer):
+    enrolled = {row["class_name"]: row["total"] for row in store.rows(
+        "SELECT class_name,COUNT(*) AS total FROM students GROUP BY class_name"
+    )}
+    return table("Class groups", ("Class", "Learners", "Register"), [
+        (e(group), str(enrolled.get(group, 0)),
+         link("Open register", "/workspace?" + urlencode({"class": group}) + "#attendance"))
+        for group in CLASSES
+    ])
+
+
+def subjects(store, params, answer):
+    return table("Subject catalogue", ("Subject",), [(e(subject),) for subject in SUBJECTS])
+
+
+def parents(store, params, answer):
+    return table("Guardians", ("Name", "Learner", "Class"), [
+        (e(row["guardian"]), link(row["name"], f'/school-admin/learner?id={row["id"]}'), e(row["class_name"]))
+        for row in store.rows("SELECT id,name,class_name,guardian FROM students ORDER BY guardian,name")
+    ])
+
+
+def promotion(store, params, answer):
+    moves = []
+    for row in store.learners():
+        current = row["class_name"]
+        destinations = [group for group in CLASSES if group.split()[1] > current.split()[1]]
+        controls = "Highest available level"
+        if destinations:
+            fields = field("Next class", "class_name", options=[("", "Select a class"), *destinations])
+            fields += f'<input type="hidden" name="current_class" value="{e(current)}">'
+            fields += f'<input type="hidden" name="student_id" value="{row["id"]}">'
+            controls = f'<form method="post" class="module-form op-inline"><input type="hidden" name="action" value="promote">{fields}<button class="button subtle">Promote</button></form>'
+        moves.append((e(row["name"]), e(current), controls))
+    return table("Promote learners", ("Learner", "Current class", "Next class"), moves)
+
+
+RENDERERS = dict(settings=settings, audit=audit, admissions=admissions, reports=reports, **{
+    "id-cards": ids, "staff-register": staff_register, "finance-summary": finance_summary, "bulk-upload": bulk_upload,
+    "staff-roles": staff_roles, "staff-audit": staff_audit, "staff-records": staff_records,
+    "teacher-create": teacher_create, "verify-receipt": verify_receipt,
+}, billing=billing, teachers=teachers,
+                 messages=messages, lessons=lessons, timetable=timetable, staff=staff, events=events, website=website,
+                 classes=classes, subjects=subjects, parents=parents, promotion=promotion)
 
 
 def public_school(store):
@@ -508,7 +758,7 @@ def portal_home(store, role, identifier, message="", error=False, params=None):
             (e(r["topic"]), str(r["week"]), badge(r["status"]), link("Edit", f'?edit={r["id"]}') if r["status"] in ("Draft","Needs changes") else "")
             for r in lessons_rows
         ])
-        return base("Teacher portal", f'<main class="portal-shell"><header class="module-header"><div><h1>Teacher portal</h1><p>{e(teacher["name"])} · {e(group)}</p></div>{signout}</header>{alerts}{link("Attendance and offline tools","/offline-tools.html")}{body}</main>')
+        return base("Teacher portal", f'<main class="portal-shell"><header class="module-header"><div><h1>Teacher portal</h1><p>{e(teacher["name"])} · {e(group)}</p></div>{signout}</header>{alerts}{link("Attendance and offline tools","/offline-tools.html?from=portal")}{body}</main>')
     if role == "accounts":
         member = store.staff_member(identifier, "Accounts")
         if not member:
@@ -548,4 +798,13 @@ def portal_home(store, role, identifier, message="", error=False, params=None):
         else:
             result += '<p class="notice">Online checkout is available once the school connects Paystack.</p>'
     result += table("School updates", ("Notice","Message","Date"), [(e(row["title"]),e(row["body"]),e(row["published_on"])) for row in posts])
+    shared_events = store.rows("""
+        SELECT event_day,begins,title,details FROM school_events
+        WHERE active=1 AND published=1 AND event_day>=?
+        ORDER BY event_day,begins,id LIMIT 8
+    """, (date.today().isoformat(),))
+    result += table("School calendar", ("Date","Time","Event","Details"), [
+        (e(row["event_day"]),e(row["begins"] or "All day"),e(row["title"]),e(row["details"]))
+        for row in shared_events
+    ], "No upcoming events have been shared.")
     return base("School portal", f'<main class="portal-shell"><header class="module-header"><div><h1>{e(student["name"])}</h1><p>{e(student["class_name"])} · {e(role.title())} portal</p></div>{signout}</header>{alerts}{result}</main>')

@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-const views = { overview: "Overview", learners: "Learners", attendance: "Attendance", fees: "Finance" };
+const views = { overview: "Dashboard", learners: "Learners", attendance: "Attendance", fees: "Finance" };
 const statuses = ["present", "late", "absent"];
 const numberFormat = new Intl.NumberFormat("en-GH", { maximumFractionDigits: 2 });
 const longDay = new Intl.DateTimeFormat("en-GH", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
@@ -54,9 +54,11 @@ function renderView() {
   const key = location.hash.slice(1);
   if (key === "admin-main") return;
   const view = Object.hasOwn(views, key) ? key : "overview";
+  const ledger = view === "fees" ? pageQuery.get("ledger") : "";
   for (const section of $$(".admin-view")) section.hidden = section.id !== view;
   for (const link of $$("[data-nav]")) {
-    if (link.dataset.nav === view) link.setAttribute("aria-current", "page");
+    const matchingLedger = (link.dataset.ledger === "receipts") === (ledger === "receipts");
+    if (link.dataset.nav === view && matchingLedger) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   syncSchoolNav();
@@ -64,6 +66,10 @@ function renderView() {
   motionView = view;
   $("#current-view").textContent = views[view];
   document.title = `${views[view]} | NexBridge EduOs School Admin`;
+  if (view === "fees") {
+    $("#fee-balances").hidden = ledger === "receipts";
+    $("#fee-receipts").hidden = ledger === "balances";
+  }
 }
 
 function updateOptions(select, options, blankLabel) {
@@ -92,7 +98,7 @@ function emptyRow(columns, message) {
   return `<tr><td class="empty-state" colspan="${columns}">${escapeHTML(message)}</td></tr>`;
 }
 
-function renderSchoolWeek(day, latestDay) {
+function renderSchoolWeek(day, firstDay, latestDay) {
   const anchor = new Date(day + "T12:00:00Z");
   const monday = new Date(anchor);
   monday.setUTCDate(anchor.getUTCDate() - (anchor.getUTCDay() + 6) % 7);
@@ -106,7 +112,7 @@ function renderSchoolWeek(day, latestDay) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.day = key;
-    button.disabled = key > latestDay;
+    button.disabled = key < firstDay || key > latestDay;
     button.setAttribute("aria-label", longDay.format(timestamp(key)));
     button.setAttribute("aria-pressed", String(key === day));
     const label = document.createElement("small");
@@ -124,23 +130,180 @@ function renderSchoolWeek(day, latestDay) {
   $("#week-days").replaceChildren(...buttons);
 }
 
+const ibasMonthFormat = new Intl.DateTimeFormat("en-GH", { month: "long", year: "numeric", timeZone: "UTC" });
+const ibasShortMonth = new Intl.DateTimeFormat("en-GH", { month: "short", timeZone: "UTC" });
+const pageQuery = new URLSearchParams(location.search);
+const seriesShown = new Set(["Students", "Teachers"]);
+let attendancePeriod = "weeks";
+let visibleMonth;
+let calendarDay;
+let calendarEvents = [];
+let calendarRequest = 0;
+
+function dateKey(day) {
+  return day.toISOString().slice(0, 10);
+}
+
+function weekStart(key) {
+  const day = timestamp(key);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return dateKey(day);
+}
+
+function rate(marked, present) {
+  return marked ? Math.round(present * 100 / marked) : null;
+}
+
+function renderPairs(target, rows, format, maximum) {
+  target.innerHTML = rows.map(({label, values}) => `
+    <li><div class="ibas-chart-bars">${values.map(({name, value, dark}) => `
+      <span class="ibas-chart-bar${dark ? " is-dark" : ""}" style="--level:${value === null ? 0 : Math.max(1, value * 100 / maximum)}%"
+        title="${name}: ${value === null ? "No records" : format(value)}">
+        <span class="sr-only">${name}: ${value === null ? "No records" : format(value)}</span>
+      </span>`).join("")}</div><span>${label}</span></li>`).join("");
+}
+
+function renderIbasAttendance() {
+  if (!dashboard) return;
+  const { operations, day } = dashboard;
+  const totalPeriods = attendancePeriod === "weeks" ? 5 : 7;
+  const periodEnd = timestamp(attendancePeriod === "weeks" ? weekStart(day) : day);
+  const periods = Array.from({length: totalPeriods}, (_, index) => {
+    const start = new Date(periodEnd);
+    start.setUTCDate(start.getUTCDate() - (totalPeriods - index - 1) * (attendancePeriod === "weeks" ? 7 : 1));
+    return dateKey(start);
+  });
+  const summary = new Map();
+  for (const row of operations.attendance) {
+    const key = `${attendancePeriod === "weeks" ? weekStart(row.day) : row.day} ${row.group_name}`;
+    const totals = summary.get(key) ?? { marked: 0, present: 0 };
+    totals.marked += row.marked;
+    totals.present += row.present;
+    summary.set(key, totals);
+  }
+  const rows = periods.map((key) => ({
+    label: shortDay.format(timestamp(key)),
+    values: [...seriesShown].map((name) => {
+      const totals = summary.get(`${key} ${name}`);
+      return { name, dark: name === "Teachers", value: totals ? rate(totals.marked, totals.present) : null };
+    }),
+  }));
+  const hasAttendance = rows.some((row) => row.values.some((item) => item.value !== null));
+  $("#ibas-no-attendance").hidden = hasAttendance;
+  $("#ibas-attendance-chart").hidden = !hasAttendance;
+  renderPairs($("#ibas-attendance-chart"), rows, (value) => `${value}%`, 100);
+}
+
+function drawCalendar() {
+  const month = visibleMonth.slice(0, 7);
+  const first = timestamp(visibleMonth);
+  const last = new Date(first);
+  last.setUTCMonth(last.getUTCMonth() + 1, 0);
+  const daysWithEvents = new Set(calendarEvents.map((event) => event.event_day));
+  const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((name) => `<span>${name}</span>`);
+  const blanks = Array((first.getUTCDay() + 6) % 7).fill('<span aria-hidden="true"></span>');
+  const dates = Array.from({length: last.getUTCDate()}, (_, index) => {
+    const day = index + 1;
+    const key = `${month}-${String(day).padStart(2, "0")}`;
+    const hasEvents = daysWithEvents.has(key);
+    return `<button type="button" data-calendar-day="${key}" aria-pressed="${key === calendarDay}"
+      aria-label="${longDay.format(timestamp(key))}${hasEvents ? ", has events" : ""}" class="${hasEvents ? "has-events" : ""}">${day}</button>`;
+  });
+  $("#ibas-month-label").textContent = ibasMonthFormat.format(first);
+  $("#ibas-month-count").textContent = `${calendarEvents.length} ${calendarEvents.length === 1 ? "event" : "events"} this month`;
+  $("#ibas-calendar").innerHTML = [...labels, ...blanks, ...dates].join("");
+  $("#ibas-month-prev").disabled = month === "2000-01";
+  $("#ibas-month-next").disabled = month === "2100-12";
+  $("#ibas-day-events").innerHTML = calendarEvents.filter((event) => event.event_day === calendarDay).map((event) =>
+    `<li><a href="/school-admin/events?month=${month}&amp;day=${calendarDay}">${escapeHTML(event.title)}</a></li>`).join("");
+}
+
+async function loadCalendar(key) {
+  const requestId = ++calendarRequest;
+  visibleMonth = key;
+  calendarEvents = [];
+  $("#ibas-calendar-error").hidden = true;
+  $("#ibas-calendar").dataset.calendarLoading = "yes";
+  $("#ibas-calendar").setAttribute("aria-busy", "true");
+  drawCalendar();
+  try {
+    const data = await request(`/api/admin/calendar?month=${key.slice(0, 7)}`);
+    if (requestId !== calendarRequest) return;
+    calendarEvents = data.events;
+    const focusedDay = document.activeElement?.dataset.calendarDay;
+    drawCalendar();
+    if (focusedDay) $(`[data-calendar-day="${focusedDay}"]`)?.focus({preventScroll: true});
+  } catch {
+    if (requestId === calendarRequest) $("#ibas-calendar-error").hidden = false;
+  } finally {
+    if (requestId === calendarRequest) {
+      delete $("#ibas-calendar").dataset.calendarLoading;
+      $("#ibas-calendar").removeAttribute("aria-busy");
+    }
+  }
+}
+
+function changeMonth(offset) {
+  const month = timestamp(visibleMonth);
+  month.setUTCMonth(month.getUTCMonth() + offset);
+  calendarDay = dateKey(month);
+  loadCalendar(calendarDay);
+}
+
+function renderOperations(operations, day) {
+  const { events, term, finance, recent_learners: learners } = operations;
+  const lastMonth = finance[finance.length - 1];
+  const schoolWeek = operations.attendance.filter((row) => row.group_name === "Students" && row.day >= weekStart(day));
+  const marked = schoolWeek.reduce((sum, row) => sum + row.marked, 0);
+  const present = schoolWeek.reduce((sum, row) => sum + row.present, 0);
+  const weeklyRate = rate(marked, present);
+  $("#metric-teachers").textContent = operations.teachers;
+  $("#metric-attendance").textContent = weeklyRate === null ? "—" : `${weeklyRate}%`;
+  $("#metric-collected").textContent = amount(lastMonth.fees);
+  const next = events[0];
+  $("#ibas-school-today").textContent = `${dashboard.classes.length} classes, ${amount(lastMonth.fees)} in fees collected this month, and ${next ? `${next.title} is next on the calendar.` : "nothing on the calendar yet."}`;
+  $("#op-events").innerHTML = events.map((event) => `
+    <li><a href="/school-admin/events?month=${event.event_day.slice(0, 7)}&amp;day=${event.event_day}">${escapeHTML(event.title)}</a>
+    <span>${shortDay.format(timestamp(event.event_day))}${event.begins ? ` · ${escapeHTML(event.begins)}` : ""}</span></li>`).join("");
+  $("#ibas-no-events").hidden = events.length > 0;
+  const register = `/school-admin/staff-register?day=${day}`;
+  $("#op-staff-register").href = register;
+  $("#op-staff-shortcut").href = register;
+  $("#op-fees").textContent = amount(finance.reduce((sum, month) => sum + month.fees, 0));
+  $("#op-payroll").textContent = amount(finance.reduce((sum, month) => sum + month.payroll, 0));
+  const maximum = Math.max(1, ...finance.flatMap((month) => [month.fees, month.payroll]));
+  renderPairs($("#ibas-finance-chart"), finance.map((month) => ({
+    label: ibasShortMonth.format(timestamp(`${month.month}-01`)),
+    values: [{name: "Fees received", value: month.fees}, {name: "Payroll paid", value: month.payroll, dark: true}],
+  })), amount, maximum);
+  $("#op-learners").innerHTML = learners.map((learner) => `
+    <li><a href="/school-admin/learner?id=${learner.id}">${escapeHTML(learner.name)}</a>
+    <span>${escapeHTML(learner.class_name)}</span></li>`).join("")
+    || "<li>No students have been added.</li>";
+  $("#ibas-term-name").value = dashboard.settings.overview_term;
+  if (!visibleMonth) {
+    $("#ibas-term-year").value = term?.school_year || dashboard.today.slice(0, 4);
+    $("#ibas-term-opens").value = term?.opens || "";
+    $("#ibas-term-closes").value = term?.closes || "";
+    $("#ibas-term-saved").hidden = pageQuery.get("term_saved") !== "1";
+    $("#ibas-save-term").disabled = false;
+    calendarDay = dashboard.today;
+    loadCalendar(`${dashboard.today.slice(0, 7)}-01`);
+  }
+  renderIbasAttendance();
+}
+
 function renderOverview() {
-  const { students, trend, day, collected, payments } = dashboard;
-  const checkedIn = students.filter((learner) => ["present", "late"].includes(learner.status)).length;
-  const marked = students.filter((learner) => learner.status).length;
+  const { students, trend, day, payments } = dashboard;
   const owing = students.filter((learner) => balance(learner) > 0);
   renderFollowups(students, owing);
-  const prefs = dashboard.settings;
-  $("#overview-date").textContent = [prefs?.display_name || "Sunbird Ridge Academy", prefs?.overview_term,
-    longDay.format(timestamp(day))].filter(Boolean).join(" · ");
-  renderSchoolWeek(day, dashboard.today);
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  $("#overview-date").textContent = `${greeting}, Admin. Here is your school today.`;
+  $("#ibas-greeting").textContent = greeting;
+  renderSchoolWeek(day, dashboard.first_record_day, dashboard.today);
   $("#metric-learners").textContent = String(students.length);
-  $("#metric-classes").textContent = `Across ${new Set(students.map((student) => student.class_name)).size} class groups`;
-  $("#metric-attendance").textContent = marked ? `${Math.round(checkedIn * 100 / marked)}%` : "—";
-  $("#metric-attendance-detail").textContent = `${marked} of ${students.length} marked`;
-  $("#metric-collected").textContent = amount(collected);
-  $("#metric-outstanding").textContent = amount(owing.reduce((total, learner) => total + balance(learner), 0));
-  $("#metric-debtors").textContent = `${owing.length} open ${owing.length === 1 ? "balance" : "balances"}`;
+  renderOperations(dashboard.operations, day);
   const scale = Math.max(1, ...trend.map((item) => item.count), students.length);
   const chartIsEmpty = !$("#attendance-chart").childElementCount;
   $("#attendance-chart").innerHTML = trend.map((column) => `
@@ -211,6 +374,12 @@ function renderDashboard() {
   const classOptions = dashboard.classes.map((item) => [item, item]);
   updateOptions($("#learner-class"), classOptions, "All classes");
   updateOptions($("#attendance-class"), classOptions, "All classes");
+  if (!$("#attendance-class").dataset.initialized) {
+    const group = pageQuery.get("class");
+    if (dashboard.classes.includes(group)) $("#attendance-class").value = group;
+    $("#attendance-class").dataset.initialized = "yes";
+  }
+  $("#attendance-date").min = dashboard.first_record_day;
   $("#attendance-date").max = dashboard.today;
   $("#attendance-date").value = dashboard.day;
   renderOverview();
@@ -221,11 +390,13 @@ function renderDashboard() {
 
 async function refresh(day = dashboard?.day, changingDate = false) {
   const requestNumber = ++activeRequest;
+  const loading = window.eduosLoading?.begin(window.eduosLoading.category(), dashboard ? 120 : 0);
   if (changingDate) $("#attendance-date").disabled = true;
   try {
     const query = day ? `?${new URLSearchParams({ day })}` : "";
     const snapshot = await request(`/api/admin/dashboard${query}`);
     if (requestNumber !== activeRequest) return;
+    if (!snapshot.operations) throw new Error("Restart the local school server to load this dashboard.");
     dashboard = snapshot;
     $("#load-error").hidden = true;
     renderDashboard();
@@ -235,7 +406,10 @@ async function refresh(day = dashboard?.day, changingDate = false) {
     $("#load-error").hidden = false;
     if (dashboard) $("#attendance-date").value = dashboard.day;
   } finally {
-    if (requestNumber === activeRequest) $("#attendance-date").disabled = false;
+    if (requestNumber === activeRequest) {
+      $("#attendance-date").disabled = false;
+      window.eduosLoading?.finish(loading);
+    }
   }
 }
 
@@ -272,6 +446,7 @@ function openPaymentForm(id) {
   updateOptions(paymentForm.elements.student_id, owing.map((item) => [item.id, `${item.name} · ${amount(balance(item))} due`]), "Choose a learner");
   paymentForm.elements.student_id.value = id || "";
   updateOptions(paymentForm.elements.method, dashboard.payment_methods.map((item) => [item, item]));
+  paymentForm.elements.day.min = dashboard.first_record_day;
   paymentForm.elements.day.max = dashboard.today;
   paymentForm.elements.day.value = dashboard.day;
   setPaymentLimit();
@@ -340,6 +515,31 @@ function renderFollowups(students, owing) {
 }
 
 window.addEventListener("hashchange", renderView);
+$("#ibas-month-prev").addEventListener("click", () => changeMonth(-1));
+$("#ibas-month-next").addEventListener("click", () => changeMonth(1));
+$("#ibas-calendar").addEventListener("click", (event) => {
+  const chosen = event.target.closest("[data-calendar-day]");
+  if (!chosen) return;
+  calendarDay = chosen.dataset.calendarDay;
+  drawCalendar();
+  $(`[data-calendar-day="${calendarDay}"]`)?.focus({preventScroll: true});
+});
+for (const button of $$("[data-ibas-series]")) button.addEventListener("click", () => {
+  const series = button.dataset.ibasSeries;
+  if (seriesShown.has(series)) {
+    if (seriesShown.size === 1) return;
+    seriesShown.delete(series);
+  } else {
+    seriesShown.add(series);
+  }
+  button.setAttribute("aria-pressed", String(seriesShown.has(series)));
+  renderIbasAttendance();
+});
+for (const button of $$("[data-ibas-period]")) button.addEventListener("click", () => {
+  attendancePeriod = button.dataset.ibasPeriod;
+  for (const choice of $$("[data-ibas-period]")) choice.setAttribute("aria-pressed", String(choice === button));
+  renderIbasAttendance();
+});
 $("#quick-search").addEventListener("click", () => {
   location.hash = "learners";
   renderView();
@@ -412,6 +612,3 @@ $("#attendance-rows").addEventListener("click", async (event) => {
 renderView();
 if (new URLSearchParams(location.search).get("focus") === "learner" && location.hash === "#learners") window.addEventListener("load", () => requestAnimationFrame(() => $("#learner-search").focus()), {once:true});
 refresh(undefined, true);
-document.querySelector('form[action="/demo/end"]').addEventListener("submit", () => {
-  sessionStorage.removeItem("nexbridge-offline");
-});

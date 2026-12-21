@@ -1,7 +1,8 @@
 import json
+from datetime import date
 from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from secrets import token_urlsafe
@@ -12,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from google_sign_in import CALLBACK_PATH, begin_flow, load_client, verify_callback
 from school_admin import InputError
+from school_operations import calendar_events, event_date, overview_signals
 from school_platform import SchoolPlatform
 from school_routes import SchoolRoutes
 
@@ -48,15 +50,24 @@ LOGIN_ERRORS = {
 }
 
 
-class Local(SchoolRoutes, SimpleHTTPRequestHandler):
-    portal_password = DEMO_PASSWORD
+class Local(SchoolRoutes):
+    @property
+    def portal_password(self) -> str:
+        return DEMO_PASSWORD
 
     @property
-    def school_data(self):
+    def school_data(self) -> SchoolPlatform:
         return school_store
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(SITE), **kwargs)
+
+    def handle(self):
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            # Navigation can close an in-progress response.
+            self.close_connection = True
 
     def route(self):
         path = self.translate_path(self.path)
@@ -77,7 +88,7 @@ class Local(SchoolRoutes, SimpleHTTPRequestHandler):
             self.send_header("Referrer-Policy", "no-referrer")
         super().end_headers()
 
-    def cookie_value(self, name):
+    def cookie_value(self, name: str) -> str:
         try:
             cookie = SimpleCookie(self.headers.get("Cookie", ""))
         except CookieError:
@@ -85,15 +96,15 @@ class Local(SchoolRoutes, SimpleHTTPRequestHandler):
         session = cookie.get(name)
         return session.value if session else ""
 
-    def signed_in(self):
+    def signed_in(self) -> bool:
         with session_lock:
             return demo_sessions.get(self.cookie_value(SESSION_COOKIE), 0) > monotonic()
 
-    def correct_local_origin(self):
+    def correct_local_origin(self) -> bool:
         origin = self.headers.get("Origin")
         return origin in LOCAL_ORIGINS and origin == f"http://{self.headers.get('Host')}"
 
-    def send_json(self, status, payload):
+    def send_json(self, status: int, payload: object) -> None:
         content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -106,11 +117,16 @@ class Local(SchoolRoutes, SimpleHTTPRequestHandler):
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Sign in to open the workspace."})
             return
         try:
+            if path == "/api/admin/calendar" and query is not None:
+                month = parse_qs(query, max_num_fields=2).get("month", [date.today().isoformat()[:7]])[-1]
+                self.send_json(HTTPStatus.OK, {"events": calendar_events(school_store, event_date(month + "-01"))})
+                return
             if path == "/api/admin/dashboard" and query is not None:
                 day = parse_qs(query, max_num_fields=4).get("day", [None])[-1]
                 data = school_store.snapshot(day)
                 data["settings"] = school_store.workspace_settings()
                 data["office_queue"] = school_store.office_queue()
+                data["operations"] = overview_signals(school_store, date.fromisoformat(data["day"]), data["settings"]["overview_term"])
                 self.send_json(HTTPStatus.OK, data)
                 return
             if not self.correct_local_origin():
@@ -133,7 +149,7 @@ class Local(SchoolRoutes, SimpleHTTPRequestHandler):
         except DatabaseError:
             self.send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "The local database is unavailable. Please try again."})
 
-    def redirect(self, location, *cookies):
+    def redirect(self, location: str, *cookies: str) -> None:
         self.send_response(HTTPStatus.SEE_OTHER)
         self.send_header("Location", location)
         self.send_header("Content-Length", "0")
@@ -219,12 +235,17 @@ class Local(SchoolRoutes, SimpleHTTPRequestHandler):
             self.start_google_sign_in()
         elif url.path == CALLBACK_PATH:
             self.finish_google_sign_in(url.query)
-        elif url.path == "/api/admin/dashboard":
+        elif url.path in {"/api/admin/dashboard", "/api/admin/calendar"}:
             self.admin_request(url.path, query=url.query)
-        elif self.read_school_route(url.path, url.query):
-            return
+        elif url.path == "/api/v1/auth/me":
+            # The public marketing pages check for a hosted session on load.
+            self.send_json(HTTPStatus.UNAUTHORIZED, {"detail": "No hosted session is active."})
         else:
-            super().do_GET()
+            try:
+                if not self.read_school_route(url.path, url.query):
+                    super().do_GET()
+            except DatabaseError:
+                self.send_error(HTTPStatus.SERVICE_UNAVAILABLE, "The local school database is temporarily unavailable.")
 
     def send_head(self):
         route = self.route()
@@ -262,7 +283,11 @@ class Local(SchoolRoutes, SimpleHTTPRequestHandler):
         if path in ADMIN_WRITES:
             self.admin_request(path)
             return
-        if self.write_school_route(path):
+        try:
+            if self.write_school_route(path):
+                return
+        except DatabaseError:
+            self.send_error(HTTPStatus.SERVICE_UNAVAILABLE, "The local school database is temporarily unavailable.")
             return
         if path not in {"/demo/sign-in", "/demo/end"}:
             self.send_error(HTTPStatus.NOT_FOUND)

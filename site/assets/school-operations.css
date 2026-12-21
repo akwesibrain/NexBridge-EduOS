@@ -1,0 +1,122 @@
+.op-shortcuts,
+.op-dashboard {
+  margin-top: 1rem;
+}
+
+.op-dashboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.op-dashboard .module-card {
+  display: flex;
+  flex-direction: column;
+  gap: .65rem;
+  margin: 0;
+}
+
+.op-dashboard .module-card > :is(h2, p, dl) {
+  margin: 0;
+}
+
+.op-dashboard .text-action {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: .4rem;
+}
+
+.op-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.op-list li,
+.op-money div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .65rem;
+  padding: .45rem 0;
+  border-bottom: 1px solid var(--line, #e6edf4);
+}
+
+.op-list span {
+  color: var(--muted, #526277);
+  font-size: .82rem;
+}
+
+.op-money dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.op-highlight {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.op-calendar-title,
+.op-calendar-title > div,
+.module-form.op-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+
+.op-calendar-title {
+  justify-content: space-between;
+  margin-bottom: .75rem;
+}
+
+.op-calendar-title h2 {
+  margin: 0;
+}
+
+.op-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(.2rem, 1vw, .55rem);
+  text-align: center;
+}
+
+.op-calendar > span {
+  color: var(--muted, #526277);
+  font-size: clamp(.7rem, 2.6vw, .85rem);
+}
+
+.op-calendar-day {
+  display: grid;
+  place-content: center;
+  position: relative;
+  min-height: 2.75rem;
+  padding-bottom: .2rem;
+  border: 1px solid var(--line, #e6edf4);
+  border-radius: .6rem;
+  text-decoration: none;
+}
+
+.op-calendar-day:hover,
+.op-calendar-day[aria-current="date"] {
+  background: #e6f6f5;
+  border-color: #397d7b;
+  color: #165d5d;
+}
+
+.op-calendar-day.has-events::after {
+  content: "";
+  position: absolute;
+  bottom: .28rem;
+  inset-inline-start: calc(50% - .15rem);
+  width: .3rem;
+  height: .3rem;
+  border-radius: 50%;
+  background: #397d7b;
+}
+
+.op-inline label {
+  margin: 0;
+}

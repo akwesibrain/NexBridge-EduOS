@@ -1,6 +1,9 @@
 // Shared behavior for the School Admin sidebar and top bar.
 (() => {
 const $ = (selector) => document.querySelector(selector);
+for (const logout of document.querySelectorAll('form[action="/demo/end"]')) {
+  logout.addEventListener("submit", () => sessionStorage.removeItem("nexbridge-offline"));
+}
 const schoolNav = $("#school-nav");
 const navMarker = document.createElement("span");
 navMarker.className = "nav-marker";
@@ -12,7 +15,12 @@ function syncSchoolNav() {
   cancelAnimationFrame(markerFrame);
   markerFrame = requestAnimationFrame(() => {
     const link = schoolNav.querySelector('[aria-current="page"]');
-    const target = link;
+    const group = link?.closest("details");
+    if (group && !group.dataset.initialized) {
+      group.open = true;
+      group.dataset.initialized = "yes";
+    }
+    const target = link?.offsetHeight ? link : group?.querySelector("summary");
     if (!target || !target.offsetHeight) { navMarker.hidden = true; return; }
     navMarker.style.setProperty("--nav-marker-y", (target.getBoundingClientRect().top - schoolNav.getBoundingClientRect().top) + "px");
     navMarker.style.setProperty("--nav-marker-h", target.offsetHeight + "px");
