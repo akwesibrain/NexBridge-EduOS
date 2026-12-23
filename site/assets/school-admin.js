@@ -463,7 +463,12 @@ async function submitDialog(event, dialog, path, success, prepare) {
   try {
     const payload = Object.fromEntries(new FormData(form));
     if (prepare) prepare(payload);
-    await request(path, payload);
+    const result = await request(path, payload);
+    if (path === "/api/admin/payments" && Number.isSafeInteger(result.id) && result.id > 0) {
+      dialog.close();
+      location.assign("/school-admin/receipt?id=" + encodeURIComponent(result.id));
+      return;
+    }
     dialog.close();
     showToast(success);
     await refresh();

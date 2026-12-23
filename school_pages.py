@@ -112,6 +112,9 @@ def school_workspace(title, content, active, *, extra_head=""):
 <link rel="stylesheet" href="/assets/school-settings.css">
 <link rel="stylesheet" href="/assets/school-loading.css">
 <script src="/assets/school-loading.js" defer></script>
+<link rel="stylesheet" href="/assets/school-jarvis.css?v=3">
+<script src="/assets/school-jarvis-core.js?v=1" defer></script>
+<script src="/assets/school-jarvis.js?v=3" defer></script>
 <script src="/assets/school-settings.js" defer></script>
 <script src="/assets/school-shell.js?v=ibas3" defer></script><script src="/assets/school-modules.js?v=ibas4" defer></script>
 {extra_head}</head><body class="eduos-v18 school-feature ibas-admin">{frame}
@@ -732,13 +735,52 @@ def receipt_page(store, receipt, learner=None, back="/workspace#fees"):
     if not payments:
         return None
     payment = payments[0]
+    if back == "/workspace#fees":
+        code = f'SR-P{payment["id"]:04d}'
+        details = (
+            ("Receipt number", code), ("Learner", payment["name"]),
+            ("Class", payment["class_name"]), ("Date", payment["day"]),
+            ("Payment method", payment["method"]),
+        )
+        rows = "".join(f"<div><dt>{e(label)}</dt><dd>{e(value)}</dd></div>" for label, value in details)
+        body = f"""
+<header class="module-header receipt-header">
+  {link("Back to fees", back)}
+  <button class="button primary" type="button" data-print>Print receipt</button>
+</header>
+<article class="print-sheet receipt-printer" data-receipt-printer aria-label="Fee receipt">
+  <div class="receipt-printer-notice"><span class="receipt-check" aria-hidden="true">&#10003;</span>
+    <div><strong>Payment recorded</strong><p>Receipt {e(code)} has been issued.</p></div>
+  </div>
+  <div class="receipt-printer-machine" aria-hidden="true">
+    <div class="receipt-machine-label"><span>EDUOS / RECEIPT PRINTER</span><i></i></div>
+    <div class="receipt-machine-slot"></div>
+  </div>
+  <div class="receipt-paper-clip">
+    <section class="receipt-paper" aria-label="Payment receipt">
+      <div class="receipt-schoolmark"><img src="/assets/nexbridge-mark.png" alt="" width="42" height="42"></div>
+      <p class="print-school">Sunbird Ridge Academy</p>
+      <h1>Fee receipt</h1>
+      <dl class="receipt-fields">{rows}</dl>
+      <div class="receipt-total"><span>Amount received</span><strong>{gh(payment["amount"])}</strong></div>
+      <p class="receipt-footer">Thank you. Please retain this receipt for your records.</p>
+    </section>
+  </div>
+  <div class="receipt-printer-actions">
+    <button class="button subtle" type="button" data-receipt-replay>Replay animation</button>
+    <button class="button subtle" type="button" data-receipt-copy="{e(code)}">Copy receipt number</button>
+  </div>
+  <p class="receipt-feedback" role="status" aria-live="polite"></p>
+</article>"""
+        return school_workspace(
+            "Fee receipt", body, "fees",
+            extra_head='<link rel="stylesheet" href="/assets/school-receipt.css?v=1"><script src="/assets/school-receipt.js?v=1" defer></script>',
+        )
     body = f'<main class="portal-shell"><header class="module-header">{link("Back", back)}'
     body += '<button class="button primary" type="button" data-print>Print receipt</button></header>'
     body += f'<article class="print-sheet"><p class="print-school">Sunbird Ridge Academy</p><h1>Fee receipt SR-P{payment["id"]:04d}</h1>'
     body += table("Payment details", ("Learner", "Class", "Date", "Method", "Amount received"),
                   [(e(payment["name"]), e(payment["class_name"]), e(payment["day"]), e(payment["method"]), gh(payment["amount"]))])
-    if back == "/workspace#fees":
-        return school_workspace("Fee receipt", body.removeprefix('<main class="portal-shell">') + "</article>", "fees")
     return base("Fee receipt", body + "</article></main>")
 
 

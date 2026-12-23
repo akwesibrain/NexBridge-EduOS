@@ -287,6 +287,15 @@ class LocalWorkflows(unittest.TestCase):
         _, body = self.request(f"/school-admin/receipt?id={receipt}", cookie=admin)
         self.assertIn("QA Learner", body)
         self.assertIn("25.75", body)
+        self.assertIn('data-receipt-printer', body)
+        self.assertIn('data-receipt-replay', body)
+        self.assertIn(f'data-receipt-copy="SR-P{receipt:04d}"', body)
+        self.assertIn('Payment recorded', body)
+        self.assertIn('/assets/school-receipt.css', body)
+        self.assertIn('/assets/school-receipt.js', body)
+        self.request(f"/school-admin/receipt?id={receipt}", status=303)
+        self.request("/school-admin/receipt?id=99999999", cookie=admin, status=404)
+        self.assertEqual(len(self.store.rows("SELECT id FROM payments WHERE id=?", (receipt,))), 1)
 
     def test_settings_and_audit_log(self):
         self.request("/school-admin/settings", status=303)

@@ -15,6 +15,9 @@ from google_sign_in import CALLBACK_PATH, begin_flow, load_client, verify_callba
 from school_admin import InputError
 from school_operations import calendar_events, event_date, overview_signals
 from school_platform import SchoolPlatform
+from school_jarvis import jarvis_report
+from school_jarvis_voice import transcribe as jarvis_transcribe, ready as jarvis_voice_ready, MAX_BYTES as JARVIS_VOICE_MAX
+from school_jarvis_gateway import gateway as jarvis_gateway, GatewayError
 from school_routes import SchoolRoutes
 
 SITE = Path(__file__).resolve().parent / "site"
@@ -82,7 +85,7 @@ class Local(SchoolRoutes):
             f"connect-src 'self'; form-action {form_action}; frame-src 'none'; "
             "frame-ancestors 'none'; script-src 'self' 'unsafe-inline'",
         )
-        if local_form or route.startswith(("/demo/", "/auth/", "/api/")):
+        if local_form or route.startswith(("/demo/", "/auth/", "/api/", "/assets/school-jarvis")):
             self.send_header("Cache-Control", "no-store")
         if route.startswith("/auth/"):
             self.send_header("Referrer-Policy", "no-referrer")
@@ -117,6 +120,16 @@ class Local(SchoolRoutes):
             self.send_json(HTTPStatus.UNAUTHORIZED, {"error": "Sign in to open the workspace."})
             return
         try:
+            if path == "/api/admin/jarvis-voice" and query is not None:
+                self.send_json(HTTPStatus.OK, {"configured": jarvis_voice_ready()})
+                return
+            if path == "/api/admin/jarvis-ai" and query is not None:
+                self.send_json(HTTPStatus.OK, jarvis_gateway.status())
+                return
+            if path == "/api/admin/jarvis-report" and query is not None:
+                day = parse_qs(query, max_num_fields=2).get("day", [None])[-1]
+                self.send_json(HTTPStatus.OK, jarvis_report(school_store, day))
+                return
             if path == "/api/admin/calendar" and query is not None:
                 month = parse_qs(query, max_num_fields=2).get("month", [date.today().isoformat()[:7]])[-1]
                 self.send_json(HTTPStatus.OK, {"events": calendar_events(school_store, event_date(month + "-01"))})
@@ -132,6 +145,12 @@ class Local(SchoolRoutes):
             if not self.correct_local_origin():
                 self.send_json(HTTPStatus.FORBIDDEN, {"error": "Open the dashboard directly on this computer."})
                 return
+            if path == "/api/admin/jarvis-voice":
+                length = int(self.headers.get("Content-Length", "0"))
+                if self.headers.get_content_type() != "audio/wav" or not 44 < length <= JARVIS_VOICE_MAX:
+                    raise InputError("Send a voice recording up to twelve seconds.")
+                self.send_json(HTTPStatus.OK, jarvis_transcribe(self.rfile.read(length)))
+                return
             if self.headers.get_content_type() != "application/json":
                 raise InputError("Send a valid dashboard form.")
             length = int(self.headers.get("Content-Length", "0"))
@@ -140,8 +159,13 @@ class Local(SchoolRoutes):
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload, dict):
                 raise InputError("Send a valid dashboard form.")
+            if path == "/api/admin/jarvis-intent":
+                self.send_json(HTTPStatus.OK, jarvis_gateway.classify(payload))
+                return
             result = getattr(school_store, ADMIN_WRITES[path])(payload)
             self.send_json(HTTPStatus.OK, result)
+        except GatewayError as error:
+            self.send_json(error.status, {"error": str(error)})
         except InputError as error:
             self.send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)})
         except ValueError:
@@ -235,7 +259,7 @@ class Local(SchoolRoutes):
             self.start_google_sign_in()
         elif url.path == CALLBACK_PATH:
             self.finish_google_sign_in(url.query)
-        elif url.path in {"/api/admin/dashboard", "/api/admin/calendar"}:
+        elif url.path in {"/api/admin/dashboard", "/api/admin/calendar", "/api/admin/jarvis-report", "/api/admin/jarvis-ai", "/api/admin/jarvis-voice"}:
             self.admin_request(url.path, query=url.query)
         elif url.path == "/api/v1/auth/me":
             # The public marketing pages check for a hosted session on load.
@@ -280,7 +304,7 @@ class Local(SchoolRoutes):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path in ADMIN_WRITES:
+        if path in ADMIN_WRITES or path in {"/api/admin/jarvis-intent", "/api/admin/jarvis-voice"}:
             self.admin_request(path)
             return
         try:

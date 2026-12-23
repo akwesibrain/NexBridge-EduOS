@@ -1,0 +1,41 @@
+/* Receipt page only. All payment values are rendered by the existing server. */
+.school-feature .receipt-printer {
+  width:min(100%,560px); margin:18px auto 26px; padding:clamp(14px,3vw,26px);
+  color:#172c46; background:#fff; border:1px solid #e0e7ef;
+}
+.receipt-printer-notice {display:flex; align-items:center; gap:11px; padding:12px; background:#edf8f1; border:1px solid #d5efdf; border-radius:12px; margin-bottom:24px;}
+.receipt-check {display:grid; place-items:center; flex:0 0 34px; height:34px; border-radius:50%; background:#17824e; color:white; font-size:18px;}
+.receipt-printer-notice strong {font-size:14px; color:#145938;}
+.receipt-printer-notice p {margin:2px 0 0; color:#426b55; font-size:12px; overflow-wrap:anywhere;}
+.receipt-printer-machine {position:relative; z-index:1; width:100%; max-width:440px; margin:0 auto; padding:16px 18px 12px; border-radius:18px; background:linear-gradient(155deg,#304564,#122641 65%); box-shadow:0 6px 14px #172c462a,inset 0 1px 0 #ffffff30;}
+.receipt-machine-label {display:flex; justify-content:space-between; align-items:center; gap:8px; color:#e1eaf5; font-size:10px; font-weight:700; letter-spacing:.11em;}
+.receipt-machine-label i {width:8px; height:8px; border-radius:50%; background:#6fe6a2; box-shadow:0 0 8px #6fe6a280;}
+.receipt-machine-slot {height:10px; margin-top:17px; border-radius:7px; background:#09172e; border-bottom:1px solid #4b5c75; box-shadow:inset 0 3px 4px #0008;}
+.receipt-paper-clip {overflow:hidden; padding:0 6px 14px; margin:-11px auto 0; width:min(92%,390px);}
+.receipt-paper {position:relative; padding:29px clamp(12px,4vw,25px) 24px; background:#fff; color:#19283c; box-shadow:0 4px 12px #21364c22; border:1px solid #e2e8ee; border-top:0; font-family:Inter,system-ui,sans-serif; text-align:center; overflow-wrap:anywhere;}
+.receipt-paper::after {content:""; position:absolute; bottom:0; left:0; right:0; height:5px; background:linear-gradient(135deg,transparent 50%,#edf1f5 50%) 0 0/10px 10px,linear-gradient(225deg,transparent 50%,#edf1f5 50%) 0 0/10px 10px;}
+.receipt-schoolmark img {object-fit:contain; display:block; margin:0 auto 10px;}
+.receipt-paper .print-school {margin:0; color:#536783; font-weight:700; font-size:10px;}
+.receipt-paper h1 {font-size:22px; margin:4px 0 16px; letter-spacing:-.03em;}
+.receipt-fields {margin:0; padding:12px 0; border-block:1px dashed #abb9c8; text-align:left;}
+.receipt-fields div {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); align-items:start; gap:8px; padding:6px 0;}
+.receipt-fields dt {color:#5a6b80; font-size:12px; margin:0;}
+.receipt-fields dd {font-weight:650; margin:0; text-align:right; font-size:12px;}
+.receipt-total {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:7px; padding:15px 0; border-bottom:1px dashed #abb9c8; text-align:left;}
+.receipt-total span {font-size:12px; font-weight:650;}
+.receipt-total strong {font-size:22px; letter-spacing:-.04em;}
+.receipt-footer {font-size:11px; color:#536783; margin:16px 0 0;}
+.receipt-printer-actions {display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin-top:8px;}
+.receipt-feedback {margin:8px 0 0; text-align:center; min-height:1em; font-size:12px; color:#526984;}
+.receipt-printer.is-printing .receipt-paper {animation:receipt-feed 2.4s cubic-bezier(.17,.75,.2,1) both;}
+.receipt-printer.is-printing .receipt-printer-machine {animation:receipt-hum .16s ease-in-out 15;}
+@keyframes receipt-feed {from{transform:translateY(-100%);clip-path:inset(0 0 100% 0)}to{transform:translateY(0);clip-path:inset(0)}}
+@keyframes receipt-hum {0%,100%{transform:translateY(0)}50%{transform:translateY(.65px)}}
+@media(prefers-reduced-motion:reduce){.receipt-printer.is-printing .receipt-paper,.receipt-printer.is-printing .receipt-printer-machine {animation:none!important; transform:none; clip-path:none}}
+@media(max-width:370px){.receipt-printer-machine {padding:12px 10px}.receipt-machine-label{font-size:9px}.receipt-paper-clip{width:100%}.receipt-total strong{font-size:19px}}
+@media print {
+  .school-feature .receipt-printer {width:100%; margin:0; padding:0; box-shadow:none; border:0; background:#fff; color:#111}
+  .receipt-printer-notice,.receipt-printer-machine,.receipt-printer-actions,.receipt-feedback,.receipt-paper::after{display:none!important}
+  .receipt-paper-clip{overflow:visible; width:100%; max-width:440px; margin:0 auto; padding:0}
+  .receipt-printer .receipt-paper {transform:none!important;clip-path:none!important;animation:none!important;box-shadow:none;border:0;padding:10px;color:#111}
+}

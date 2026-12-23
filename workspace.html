@@ -13,8 +13,11 @@
   <link rel="stylesheet" href="/assets/school-ibas.css">
   <link rel="stylesheet" href="/assets/school-loading.css">
   <script src="/assets/school-loading.js" defer></script>
+<link rel="stylesheet" href="/assets/school-jarvis.css?v=3">
+<script src="/assets/school-jarvis-core.js?v=1" defer></script>
+<script src="/assets/school-jarvis.js?v=3" defer></script>
   <script src="/assets/school-shell.js?v=ibas3" defer></script>
-  <script src="/assets/school-admin.js?v=skeleton1" defer></script>
+  <script src="/assets/school-admin.js?v=receipt1" defer></script>
 </head>
 <body class="eduos-v18 ibas-admin">
   <!-- school-shell:start -->
@@ -71,7 +74,7 @@
     <main id="admin-main">
       <header class="topbar">
         <div class="breadcrumbs">School admin <span aria-hidden="true">/</span> <strong id="current-view">Overview</strong></div>
-        <div class="topbar-actions"><button type="button" id="quick-actions" class="button subtle search-action" aria-label="Search school tools" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true"><use href="#icon-search"></use></svg><span>Search students, parents, fees, settings…</span><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" class="button subtle search-action" id="quick-search"><svg><use href="#icon-search"></use></svg><span>Find a learner</span></button><button class="icon-button bell-button" type="button" id="followups-bell" aria-label="Follow-up notifications" aria-expanded="false" aria-controls="followups-panel"><svg aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M9 20a3 3 0 0 0 6 0"></path></svg><span id="bell-dot" class="bell-dot" hidden></span></button><a class="icon-button ibas-top-settings" href="/school-admin/settings" aria-label="Settings"><svg aria-hidden="true"><use href="#icon-settings"></use></svg></a><form method="post" action="/demo/end"><button type="submit" class="icon-button ibas-top-exit" aria-label="Sign out"><svg aria-hidden="true"><use href="#icon-exit"></use></svg></button></form></div>
+        <div class="topbar-actions"><button type="button" id="quick-actions" class="button subtle search-action" aria-label="Search school tools" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg aria-hidden="true"><use href="#icon-search"></use></svg><span>Search students, parents, fees, settings…</span><kbd aria-hidden="true">Ctrl K</kbd></button><button type="button" class="button subtle search-action" id="quick-search"><svg><use href="#icon-search"></use></svg><span>Find a learner</span></button><button id="school-jarvis-launcher" type="button" title="Open Jarvis AI" aria-label="Open Jarvis AI" aria-controls="school-jarvis-panel" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3m0 13v3m9.5-9.5h-3m-13 0h-3M5.3 5.3l2.1 2.1m9.2 9.2 2.1 2.1m0-13.4-2.1 2.1m-9.2 9.2-2.1 2.1"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/></svg><span>Jarvis AI</span></button><button class="icon-button bell-button" type="button" id="followups-bell" aria-label="Follow-up notifications" aria-expanded="false" aria-controls="followups-panel"><svg aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M9 20a3 3 0 0 0 6 0"></path></svg><span id="bell-dot" class="bell-dot" hidden></span></button><a class="icon-button ibas-top-settings" href="/school-admin/settings" aria-label="Settings"><svg aria-hidden="true"><use href="#icon-settings"></use></svg></a><form method="post" action="/demo/end"><button type="submit" class="icon-button ibas-top-exit" aria-label="Sign out"><svg aria-hidden="true"><use href="#icon-exit"></use></svg></button></form></div>
         <section id="followups-panel" class="surface notifications" aria-labelledby="followups-panel-title" hidden><h2 id="followups-panel-title">Needs attention</h2><p id="followups-summary">Loading follow-ups.</p><a href="#overview" class="text-action">Open the overview</a></section>
       </header>
       <dialog id="action-palette" class="action-palette" aria-labelledby="action-title">
